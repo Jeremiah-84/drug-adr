@@ -69,7 +69,7 @@
 "seq": "198600458",
 "entp": "삼아제약(주)",
 "cancel": false,
-"count": 49
+"count": 48
 },
 "acetaminophen": {
 "date": "1968-08-27",
@@ -181,7 +181,7 @@
 "seq": "199202074",
 "entp": "한미약품(주)",
 "cancel": true,
-"count": 52
+"count": 51
 },
 "amlodipine": {
 "date": "2004-06-08",
@@ -189,7 +189,7 @@
 "seq": "200402637",
 "entp": "한미약품(주)",
 "cancel": false,
-"count": 1584
+"count": 1585
 },
 "finasteride": {
 "date": "1995-08-22",
@@ -213,7 +213,7 @@
 "seq": "200401773",
 "entp": "한국유나이티드제약(주)",
 "cancel": false,
-"count": 360
+"count": 358
 },
 "atorvastatin": {
 "date": "2004-10-25",
@@ -229,7 +229,7 @@
 "seq": "200000796",
 "entp": "(주)한독",
 "cancel": false,
-"count": 391
+"count": 390
 },
 "clopidogrel": {
 "date": "2005-05-24",
@@ -253,7 +253,7 @@
 "seq": "200008798",
 "entp": "(주)한국로슈",
 "cancel": false,
-"count": 182
+"count": 180
 },
 "imatinib": {
 "date": "2006-11-30",
