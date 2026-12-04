@@ -1,6 +1,9 @@
 /* ---------- 데이터 불러오기: 확장 프로그램 안 데이터 + 웹에 더 새 데이터가 있으면 그걸 사용 ---------- */
 const CFG=window.ADR_CONFIG||{mode:'web',remote:''};
 const IS_EXT=!!(window.chrome&&chrome.runtime&&chrome.runtime.id);
+/* 미국판(영문, FDA 라벨): config.js 의 edition:'us'. 자료 폴더·이름·출처 링크가 다르고 한국 자료 기능(상호작용·알약·바코드·광고)은 끔 */
+const US=CFG.edition==='us';
+if(US&&window.I18N_US)Object.assign(I18N.en,I18N_US);
 let BASE='data/', CACHE=null;
 async function getJSON(path){
   const url=BASE+path;
@@ -16,12 +19,12 @@ async function getJSON(path){
 const STATS={cfg:null,q:[],sid:String(Date.now()),
   on(){try{const v=localStorage.getItem('adr.stats');return v==='1'||(v===null&&!!localStorage.getItem('adr.introOk'))}catch(e){return false}},
   cid(){try{let c=localStorage.getItem('adr.cid');if(!c){c=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));localStorage.setItem('adr.cid',c)}return c}catch(e){return 'anon'}},
-  async load(){try{const u=IS_EXT?(CFG.remote?CFG.remote+'stats.json':''):'stats.json';if(!u)return;
+  async load(){try{const u=IS_EXT?(CFG.remote?CFG.remote+'stats.json':''):(CFG.vendor||'')+'stats.json';if(!u)return;
     STATS.cfg=await (await fetch(u,{cache:'no-cache'})).json()}catch(e){}},
   flush(){const c=STATS.cfg;if(!c||!c.ga_id||!c.ga_secret||!STATS.q.length||!STATS.on()){STATS.q=[];return}
     while(STATS.q.length){const ev=STATS.q.splice(0,25);
       const url=`https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(c.ga_id)}&api_secret=${encodeURIComponent(c.ga_secret)}`;
-      const body=JSON.stringify({client_id:STATS.cid(),user_properties:{app_mode:{value:IS_EXT?'ext':'web'}},events:ev});
+      const body=JSON.stringify({client_id:STATS.cid(),user_properties:{app_mode:{value:IS_EXT?'ext':'web'},edition:{value:US?'us':'kr'}},events:ev});
       try{if(!(navigator.sendBeacon&&navigator.sendBeacon(url,body)))fetch(url,{method:'POST',body,mode:'no-cors',keepalive:true})}catch(e){}}}
 };
 function track(name,params){if(!STATS.on())return;STATS.q.push({name,params:Object.assign({session_id:STATS.sid,engagement_time_msec:100},params||{})});if(STATS.q.length>=20)STATS.flush()}
@@ -34,9 +37,10 @@ async function boot(){
   if(IS_EXT&&CFG.remote){
     try{
       const ctl=new AbortController(); setTimeout(()=>ctl.abort(),4000);
-      const rv=await (await fetch(CFG.remote+'data/version.json',{cache:'no-cache',signal:ctl.signal})).json();
+      const RD=CFG.remote+(CFG.dataPath||'data/');
+      const rv=await (await fetch(RD+'version.json',{cache:'no-cache',signal:ctl.signal})).json();
       if(!local||rv.version>local.version){
-        BASE=CFG.remote+'data/'; CACHE=await caches.open('adr-'+rv.version);
+        BASE=RD; CACHE=await caches.open('adr-'+rv.version);
         for(const k of await caches.keys()) if(k!=='adr-'+rv.version) caches.delete(k);
       }
     }catch(e){}
@@ -45,7 +49,7 @@ async function boot(){
 }
 /* ---------- 언어 (한국어/English) : 설정만 저장하고 검색 기록은 저장하지 않음 ---------- */
 const LANG0=/^ko/i.test(navigator.language||'ko')?'ko':'en';  // 처음엔 브라우저 언어를 따름
-let LANG=(()=>{try{return localStorage.getItem('adr.lang')||LANG0}catch(e){return LANG0}})();
+let LANG=US?'en':(()=>{try{return localStorage.getItem('adr.lang')||LANG0}catch(e){return LANG0}})();
 const T=(k,...a)=>{const v=(I18N[LANG]&&I18N[LANG][k]!==undefined)?I18N[LANG][k]:I18N.ko[k];return typeof v==='function'?v(...a):v};
 function applyStatic(){document.documentElement.lang=LANG==='en'?'en':'ko';
   document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=T(e.dataset.i18n));
@@ -53,9 +57,9 @@ function applyStatic(){document.documentElement.lang=LANG==='en'?'en':'ko';
   document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=T(e.dataset.i18nHtml));
   document.querySelectorAll('[data-i18n-title]').forEach(e=>{e.title=T(e.dataset.i18nTitle);e.setAttribute('aria-label',e.title)});
   document.querySelectorAll('.legend [data-lv]').forEach(e=>e.textContent=LANG==='en'?I18N_EN.lv[e.dataset.lv]:({4:'높음',3:'가능성 있음',2:'낮음',1:'매우 드묾'})[e.dataset.lv]);
-  const lb=document.getElementById('langBtn');if(lb)lb.textContent=T('lang');
+  const lb=document.getElementById('langBtn');if(lb){lb.textContent=T('lang');lb.hidden=US}
   document.querySelectorAll('.brand-en').forEach(e=>e.hidden=LANG==='en');
-  document.title=LANG==='en'?'MediScan Pro':'메디스캔 프로 (MediScan Pro)'}
+  document.title=US?(CFG.name||T('title')):LANG==='en'?'MediScan Pro':'메디스캔 프로 (MediScan Pro)'}
 applyStatic();
 boot().catch(e=>{document.getElementById('items').innerHTML='<div class="none">'+T('loadFail')+'</div>'});
 function start(D){
@@ -87,8 +91,9 @@ const FEN={'경구':'oral','주사':'injection','외용':'topical','기타':'oth
 const ftag=d=>d.form&&!d.form.includes('경구')?` <small class="hint">(${d.form.map(f=>EN()?(FEN[f]||f):f).join('·')})</small>`:'';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,'');
-const link=d=>`https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=${d.seq}`;
+const link=d=>US?`https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${encodeURIComponent(d.seq)}`:`https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=${d.seq}`;
 const $=id=>document.getElementById(id);
+if(US)['pillbox','ixbox','formsel','camrow'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
 const PF=D.pform||{};
 const PRODS=Object.entries(D.products||{}).map(([name,ids])=>({name,n:norm(name),ids,form:PF[name]?PF[name].split('·'):null}));
 function save(){}
@@ -129,7 +134,18 @@ function formAt(t,i,len){const after=t.slice(i+len,i+len+12);for(const f of ['�
 // 글 속에서 이름 k 가 고른 제형으로 쓰인 곳이 하나라도 있으면 인정. 제형을 알 수 없는 자리는 그 약(제품)의 제형으로 판단
 function hitKey(t,k,forms,needSuf){let i=t.indexOf(k);while(i>=0){const f=formAt(t,i,k.length);
   if(f?FORMS.includes(f):(!needSuf&&formOk(forms)))return true; i=t.indexOf(k,i+1)}return false}
+// 미국판: 영문은 띄어쓰기가 있으므로 낱말 단위로 맞춤 (lisinopril 이 다른 낱말 속에서 잡히지 않게). 3글자 이하 이름은 쓰지 않음
+const wnorm=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+let USKEYS=null;
+function findDrugsUS(text){
+  if(!USKEYS){USKEYS=[];
+    for(const d of D.drugs)for(const k of [d.en,d.ko,...String(d.brand||'').split(/,\s*/)])if(k&&k.replace(/[^a-z0-9]/gi,'').length>=4)USKEYS.push([wnorm(k),[d.id]]);
+    for(const p of PRODS)USKEYS.push([wnorm(p.name),p.ids])}
+  const t=wnorm(text),found=[];
+  for(const [k,ids] of USKEYS)if(t.includes(k))for(const id of ids)if(!found.includes(id))found.push(id);
+  return found}
 function findDrugs(text){
+  if(US)return findDrugsUS(text);
   const t=norm(text), found=[];
   for(const d of D.drugs){
     if(!formOk(d.form))continue;
@@ -247,7 +263,7 @@ function ixFind(){const tab=[],ef=[];if(!IX||sel.length<2)return{tab,ef};
   for(const g of IX.efcy){const hit=sel.filter(id=>g.ids.includes(id));if(hit.length>1)ef.push({name:g.name,hit})}
   return{tab,ef}}
 let ixLast='';
-async function renderIx(){const n=$('ixn'),msg=$('ixmsg'),res=$('ixres');
+async function renderIx(){const n=$('ixn'),msg=$('ixmsg'),res=$('ixres');if(US){n.hidden=true;return}
   if(sel.length<2){n.hidden=true;msg.textContent=T('ixNeed');res.innerHTML='';return}
   if(!IX){msg.textContent=T('ixLoad');if(!await loadIx()){msg.textContent=T('failLoad');return}}
   const {tab,ef}=ixFind(),nm=id=>byId[id]?dn(byId[id]):id;
@@ -264,13 +280,13 @@ $('ixbox').addEventListener('toggle',()=>{if($('ixbox').open)track('ix_open',{n_
 
 /* ---------- 글자 인식(OCR: 화면 캡처·사진)과 약 상자 바코드 (모두 이 기기 안에서 처리, 바코드·사진은 웹 버전만) ---------- */
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src));document.head.appendChild(s)});
-const here=p=>new URL(p,location.href).href;
+const here=p=>new URL(p.startsWith('vendor/')?(CFG.vendor||'')+p:p,location.href).href;  // 미국판 웹(docs/us/)은 ../vendor 를 같이 씀
 let ocrW={}, ocrProg=()=>{};
 // 사진(처방전·약봉투)은 한글 모델만 써서 더 빨리 읽고, 처방 창 캡처는 영문 약 이름도 있어 한글+영문으로 읽음
 function ocrWorker(langs){
   const k=langs.join('+');
   if(!ocrW[k])ocrW[k]=(async()=>{
-    if(!window.Tesseract)await loadScript('vendor/ocr/tesseract.min.js');
+    if(!window.Tesseract)await loadScript(here('vendor/ocr/tesseract.min.js'));
     // 프로그램·한글 자료 모두 이 사이트(확장은 패키지 안)에서 받음 (사진은 밖으로 나가지 않음). 확장은 blob: 워커를 못 써서(MV3) 워커 파일을 직접 띄우고, 엣지 스토어가 압축 파일을 막아서 언어 자료는 압축 안 된 것을 씀
     const w=await Tesseract.createWorker(langs,1,{workerPath:here('vendor/ocr/worker.min.js'),corePath:here('vendor/ocr/'),langPath:here('vendor/ocr/'),gzip:!IS_EXT,workerBlobURL:!IS_EXT,
       logger:m=>{if(m.status==='recognizing text')ocrProg(Math.round((m.progress||0)*100))}});
@@ -303,7 +319,7 @@ async function capCanvas(src,rect){
   const r=rect||{x:0,y:0,w:bmp.width,h:bmp.height};
   const k=Math.max(1,Math.min(2,3600/Math.max(r.w,r.h))),c=document.createElement('canvas');
   c.width=Math.round(r.w*k);c.height=Math.round(r.h*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.filter='grayscale(1)';g.drawImage(bmp,r.x,r.y,r.w,r.h,0,0,c.width,c.height);return c}
-async function ocrCap(f,rect){const w=await ocrWorker(['kor','eng']);const {data}=await w.recognize(await capCanvas(f,rect));return (data&&data.text)||''}
+async function ocrCap(f,rect){const w=await ocrWorker(US?['eng']:['kor','eng']);const {data}=await w.recognize(await capCanvas(f,rect));return (data&&data.text)||''}
 let ocrBusy=false;
 async function ocrImage(f,how,rect){if(!f||ocrBusy)return;const hint=$('drughint');ocrBusy=true;
   hint.textContent=T('ocrLoad');track(how+'_start');
@@ -329,7 +345,7 @@ if($('capzone')){
   cz.addEventListener('dragleave',()=>cz.classList.remove('over'));
   cz.addEventListener('drop',e=>{e.preventDefault();cz.classList.remove('over');const f=[...(e.dataTransfer.files||[])].find(x=>/^image\//.test(x.type));if(f)ocrImage(f,'cap')});
 }
-if(!IS_EXT&&$('camrow')){
+if(!IS_EXT&&!US&&$('camrow')){
   $('camrow').hidden=false;
   $('camText').onclick=()=>{ocrWorker(['kor']).catch(()=>{});$('photoIn').value='';$('photoIn').click()};
   $('photoIn').onchange=()=>ocrImage($('photoIn').files[0],'ocr');
@@ -410,17 +426,17 @@ function renderProbs(){
 }
 
 /* ---------- 첨부문서 본문 검색 ---------- */
-const FREQ=[[/매우\s*(흔하게|자주|흔함)/g,5],[/흔하지\s*않[게음]/g,3],[/매우\s*드[물묾]게?/g,1],[/(?<!매우\s?)(흔하게|자주|흔함)/g,4],[/때때로/g,3],[/(?<!매우\s?)(드물게|드묾)/g,2],[/빈도\s*불명|시판\s*후|자발\s*보고/g,0]];
+const FREQ=[[/very common/gi,5],[/very rare(ly)?/gi,1],[/(?<!very )rare(ly)?\b/gi,2],[/infrequent(ly)?|uncommon(ly)?|<\s*1\s*%/gi,3],[/post-?marketing|spontaneous/gi,0],[/(?<!very |un)common(ly)?\b|most frequent|≥\s*[1-9]\d*\s*%/gi,4],[/매우\s*(흔하게|자주|흔함)/g,5],[/흔하지\s*않[게음]/g,3],[/매우\s*드[물묾]게?/g,1],[/(?<!매우\s?)(흔하게|자주|흔함)/g,4],[/때때로/g,3],[/(?<!매우\s?)(드물게|드묾)/g,2],[/빈도\s*불명|시판\s*후|자발\s*보고/g,0]];
 const S2L={5:4,4:4,3:3,2:2,1:1,0:3};
 function freqAt(t,pos){let best=null;for(const [rx,s] of FREQ){rx.lastIndex=0;let m;while((m=rx.exec(t))&&m.index<pos){if(!best||m.index>best[0])best=[m.index,s]}}
   if(best)return best[1];const tail=t.slice(pos,pos+120).split(/\.\s/)[0];for(const [rx,s] of FREQ){rx.lastIndex=0;if(rx.test(tail))return s}return null}
 const STOP=/(감소|상승|증가|저하|이상|높음|높아|낮음|낮아|생김|생겼|있음|했어요|해요|요$|됨$|함$)/g;
 const LAY={'손떨림':'진전,떨림','떨림':'진전','떨려':'진전,떨림','부음':'부종','붓기':'부종','부어':'부종','가려':'가려움,소양','졸려':'졸음,졸림,기면','어지러':'어지러,현기증','숨차':'호흡곤란','숨이차':'호흡곤란','입마름':'구강건조,입마름','입이마':'구강건조','쥐가':'근육경련','쥐남':'근육경련','메스꺼':'구역,오심','울렁':'구역,오심','속쓰림':'소화불량,속쓰림','잠이안':'불면','기억':'기억,건망','헛것':'환각','넘어':'낙상','변이검':'흑색변','검은변':'흑색변','두근':'심계항진,두근','머리빠':'탈모','멍':'멍,자반','코피':'코피,비출혈','소변이안':'요저류,요폐','딸꾹':'딸꾹질','맛':'미각','냄새':'후각','혀':'혀,설염','잇몸':'치은'};
 function ftRegex(text){
-  let core=text.replace(STOP,' ').trim(); if(norm(core).length<2)core=text;
+  let core=text.replace(STOP,' ').replace(/\b(and|or|the|with|of|in|my|has|have|had|is|are|was|low|high|very|feel|feels|feeling|got|getting|new|after|since|level|levels|increased|decreased|elevated|abnormal)\b/gi,' ').trim(); if(norm(core).length<2)core=text;
   const n=norm(text); const extra=[];for(const k in LAY){if(n.includes(k))extra.push(...LAY[k].split(','))}
-  const words=core.split(/\s+/).filter(w=>w.length>=2).concat(extra); if(!words.length)return null;
-  const parts=words.map(w=>[...w].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'));
+  const words=core.split(/\s+/).filter(w=>w.length>=(US?3:2)).concat(extra); if(!words.length)return null;
+  const parts=words.map(w=>US?w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'):[...w].map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s*'));
   return new RegExp(parts.join('|'),'i');
 }
 function renderFT(){
@@ -478,11 +494,11 @@ function renderStats(){const on=STATS.on();$('statsState').textContent=on?T('sta
 $('statsToggle').onclick=()=>{const on=STATS.on();if(on){track('stats_off');STATS.flush()}try{localStorage.setItem('adr.stats',on?'0':'1')}catch(e){};renderStats()};
 renderStats();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.open&&d.closest('#items,#organ,#ft'))track('evidence_open',{where:d.closest('#items,#organ,#ft').id})},true);
-document.addEventListener('click',e=>{const a=e.target.closest('a[href*="nedrug.mfds.go.kr"]');if(a)track('source_open')});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="nedrug.mfds.go.kr"],a[href*="dailymed.nlm.nih.gov"]');if(a)track('source_open')});
 STATS.ready=(async()=>{for(let i=0;i<40&&!STATS.cfg;i++)await new Promise(r=>setTimeout(r,100));const c=STATS.cfg||{};
-  if(c.feedback){const f=$('feedback');f.href=c.feedback;f.hidden=false;f.onclick=()=>track('feedback_open')}})();
-track('app_open',{mode:IS_EXT?'ext':'web',n_saved:sel.length});
-const adsrc=IS_EXT?(CFG.remote?CFG.remote+'ad.html':''):'ad.html';
+  const fb=US?c.feedback_us:c.feedback;if(fb){const f=$('feedback');f.href=fb;f.hidden=false;f.onclick=()=>track('feedback_open')}})();
+track('app_open',{mode:IS_EXT?'ext':'web',edition:US?'us':'kr',n_saved:sel.length});
+const adsrc=US?'':IS_EXT?(CFG.remote?CFG.remote+'ad.html':''):'ad.html';  // 미국판은 아직 광고 없음 (한국 광고 제휴는 미국 사용자에게 맞지 않음)
 if(adsrc){const f=$('adframe');f.src=adsrc;f.onload=()=>{$('adbox').hidden=false}
   // 광고 페이지는 노출·클릭 신호만 보낼 수 있고, 이쪽 내용은 볼 수 없습니다
   addEventListener('message',e=>{if(e.source!==f.contentWindow||!e.data||typeof e.data!=='object')return;
