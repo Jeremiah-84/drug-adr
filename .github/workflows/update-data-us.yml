@@ -1,0 +1,28 @@
+name: 미국판(FDA) 약 데이터 매월 갱신
+on:
+  schedule:
+    - cron: "0 18 3 * *"   # 매월 4일 03:00 (한국 시간). openFDA 라벨 자료는 매주 갱신됨
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # openFDA 라벨 일괄 자료(약 1.8 GB, 공공 자료라 인증키 필요 없음) → 먹는 약만 골라 추출
+      - name: FDA 라벨 받기와 추출
+        run: |
+          python3 pipeline/us/fetch_labels.py --cache .cache-us
+          python3 pipeline/us/run_us.py --cache .cache-us --out docs/us/data
+      - name: 바뀐 데이터 올리기
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add docs/us/data
+          git diff --cached --quiet || git commit -m "미국판 약 데이터 갱신 $(date +%Y-%m-%d)"
+          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME"

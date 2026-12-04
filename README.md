@@ -29,3 +29,7 @@ python3 build_extension.py https://jeremiah-84.github.io/drug-adr/
 ## 주의
 이상반응은 첨부문서에서 자동 추출되어 누락이나 오분류가 있을 수 있습니다. 진료 판단의 참고로만 사용하세요.
 자료 출처: 식품의약품안전처 의약품 제품 허가정보 (공공데이터포털)
+
+## 미국판 (영문, FDA 라벨) — Rx Label Lens
+- 데이터: `pipeline/us/fetch_labels.py`(openFDA 라벨 일괄 자료, 인증키 불필요) → `pipeline/us/run_us.py` → `docs/us/data` (한국판과 같은 형식). 매월 `.github/workflows/update-data-us.yml` 이 자동 갱신.
+- 빌드: `python3 build_us.py` → `dist/us-extension`, 스토어용 `dist/us-extension-store.zip`, 웹 `docs/us/`. 화면 코드는 `app/` 하나를 같이 쓰고 `config.js` 의 `edition:'us'` 로 바뀜 (영문 고정, DailyMed 링크, 상호작용·알약·바코드·광고 끔).
