@@ -122,11 +122,15 @@ NEG_BEFORE = re.compile(r"(patients? with|history of|in the setting of|presence 
 # 경고 항목에서 '증상'·'위험 인자' 나열은 이 약의 이상반응이 아니므로 뺌 (예: 젖산산증 증상 근육통·졸림, 위험 인자 신장애)
 WARN_CTX = re.compile(r"symptoms (such as|include|including|of)|signs (and|or) symptoms|risk factors?|predispos|monitor (for|patients)", re.I)
 
+NEG_LIST = re.compile(r"\b(no|not|without)\b[^.;]{0,40}\b(change|changes|effect|effects|differ\w*|alteration\w*|associated|increases?|abnormalit\w*)\b[^.;]{0,140}$", re.I)
+
 def _match(rxs, t):
     for rx in rxs:
         for m in rx.finditer(t):
             if NEG_BEFORE.search(t[max(0, m.start() - 60):m.start()]):
                 continue
+            if NEG_LIST.search(t[max(0, m.start() - 180):m.start()]):
+                continue   # "no clinically significant changes in … BUN, or creatinine" 같은 부정문
             if re.match(r"[^.;]{0,25}\b(was|were|has|have)( not|n't)\b", t[m.end():m.end() + 40]):
                 continue
             return m
