@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { IS_NATIVE, SITE, nativeAllowed } from '../native';
 import { LANGS, type Lang } from '../i18n';
 import { adherence, slotViews } from '../derive';
-import { newMember, useApp, type Role, type TextSize, type Theme } from '../state';
+import { newMember, showNote, useApp, type Role, type TextSize, type Theme } from '../state';
 import { Back, Chip, Heading, Segment } from '../ui';
 import { ChevronLeft, ChevronRight, Plus } from '../icons';
 import { toggleDiag } from '../Diag';
@@ -29,7 +30,7 @@ export function LangButton() {
 
 /** App build number shown in 마이 so we can tell whether a phone has the latest version.
  *  Keep it equal to the number in public/sw.js's cache name. */
-const APP_BUILD = 35;
+const APP_BUILD = 37;
 
 export function My() {
   const { s, me, set, go, tab, flash, t, L, F } = useApp();
@@ -41,14 +42,25 @@ export function My() {
     set(x => { const members = x.members.slice(); members[x.member] = { ...members[x.member], name: name.trim() }; return { members }; });
     setEditing(false);
   };
+  const [nativeOn, setNativeOn] = useState<boolean | null>(null);
+  useEffect(() => { if (IS_NATIVE) void nativeAllowed().then(setNativeOn); }, []);
   const askNotify = async () => {
+    if (IS_NATIVE) {
+      const ok = await showNote(L('내약노트 알림 시험'), L('이 알림이 보이면 복약 알림이 잘 와요.'), 'test');
+      setNativeOn(ok);
+      flash(L(ok ? '시험 알림을 보냈어요' : '알림을 보내지 못했어요. 휴대폰 설정에서 이 앱의 알림을 켜 주세요'));
+      return;
+    }
     if (!('Notification' in window)) { flash(L('이 브라우저는 알림을 지원하지 않아요')); return; }
-    const p = await Notification.requestPermission();
-    flash(L(p === 'granted' ? '알림을 허용했어요' : '알림이 꺼져 있어요. 브라우저 설정에서 켤 수 있어요'));
+    const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (p !== 'granted') { flash(L('알림이 꺼져 있어요. 브라우저 설정에서 켤 수 있어요')); return; }
+    // A test notification, so the person can see right away that reminders reach this phone.
+    const ok = await showNote(L('내약노트 알림 시험'), L('이 알림이 보이면 복약 알림이 잘 와요.'), 'test');
+    flash(L(ok ? '시험 알림을 보냈어요' : '알림을 보내지 못했어요. 휴대폰 설정에서 이 앱의 알림을 켜 주세요'));
   };
   const menu = [
     { t: '복약 알림 설정', v: reminders ? F('{0}개 켜짐', reminders) : '', go: () => go('schedule') },
-    { t: '휴대폰 알림 허용', v: 'Notification' in window ? L(Notification.permission === 'granted' ? '허용됨' : '꺼짐') : '', go: askNotify },
+    { t: '휴대폰 알림 허용 · 시험', v: IS_NATIVE ? (nativeOn === null ? '' : L(nativeOn ? '허용됨' : '꺼짐')) : 'Notification' in window ? L(Notification.permission === 'granted' ? '허용됨' : '꺼짐') : '', go: askNotify },
     { t: '혈압 · 당뇨 수첩', v: '', go: () => go('vitals') },
     { t: '가족 · 보호자 관리', v: F('{0}명', s.members.length), go: () => go('family') },
     { t: '복약 기록', v: '', go: () => tab('history') },
@@ -56,8 +68,8 @@ export function My() {
     { t: '병원·약국 찾기', v: '', go: () => go('pharmacy') },
     { t: '오늘의 문장 다시 보기', v: '', go: () => set(x => ({ splash: true, splashKey: x.splashKey + 1 })) },
     { t: '온보딩 다시 보기', v: '', go: () => set({ stack: ['onboarding'], onb: 0 }) },
-    { t: '의료진용 웹 버전', v: '', go: () => { location.href = '../index.html'; } },
-    { t: '개인정보 처리방침', v: '', go: () => { location.href = '../privacy.html'; } },
+    { t: '의료진용 웹 버전', v: '', go: () => { location.href = SITE + 'index.html'; } },
+    { t: '개인정보 처리방침', v: '', go: () => { location.href = SITE + 'privacy.html'; } },
   ];
   const role = s.role || 'patient';
   return (

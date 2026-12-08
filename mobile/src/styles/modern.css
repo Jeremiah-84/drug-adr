@@ -128,7 +128,7 @@ body, .ms-phone, .ms-stage, .dev { font-family: var(--ms-sans); }
 /* sheets, toast */
 .sheet { background: var(--ms-card); border-top: 0; border-radius: 26px 26px 0 0; }
 .sheet .grip { width: 40px; height: 5px; border-radius: 3px; background: var(--color-neutral-300); }
-.toast { border: 0; border-radius: 16px; background: #2a2723; color: #fff; font-family: var(--ms-sans); font-weight: 600; font-size: 14px; box-shadow: var(--shadow-lg); }
+.toast { bottom: calc(var(--ms-nav-h) + 44px); border: 0; border-radius: 16px; background: #2a2723; color: #fff; font-family: var(--ms-sans); font-weight: 600; font-size: 14px; box-shadow: var(--shadow-lg); }
 :root[data-theme="dark"] .toast { background: #efebe5; color: #1b1a19; }
 .dialog { border-radius: var(--radius-lg); border: 0; background: var(--ms-card); }
 .tag { border-radius: 99px; }

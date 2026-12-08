@@ -2,7 +2,7 @@
 // - pages: network first, cached copy when offline
 // - drug data (../data/): network first so the monthly update shows up; cached copy when offline
 // - built assets, OCR/barcode engines, fonts: cache first (file names change when they change)
-const CACHE = 'mediscan-v35';
+const CACHE = 'mediscan-v37';
 const SCOPE = new URL('./', self.location).href;
 const DATA = new URL('../data/', self.location).href;
 const VENDOR = new URL('../vendor/', self.location).href;
@@ -27,4 +27,13 @@ self.addEventListener('fetch', e => {
   const fonts = url.startsWith('https://fonts.googleapis.com/') || url.startsWith('https://fonts.gstatic.com/');
   if (!(url.startsWith(SCOPE) || url.startsWith(VENDOR) || fonts)) return;
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => put(req, r))));
+});
+
+// Tapping a dose reminder opens the app (or brings an open one to the front).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(SCOPE));
+    return c ? c.focus() : self.clients.openWindow(SCOPE);
+  }));
 });
