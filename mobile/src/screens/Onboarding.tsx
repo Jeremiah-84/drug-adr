@@ -52,11 +52,11 @@ export function Onboarding() {
 
       {onb === 0 && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22, padding: '40px 0 20px' }}>
-          <div className="kicker" style={{ letterSpacing: '.32em' }}>MY MEDS NOTE</div>
+          <div className="kicker" style={{ letterSpacing: '.12em' }}>MY MEDS NOTE</div>
           {s.lang === 'ko'
-            ? <div className="serif" style={{ fontSize: 60, lineHeight: 1.1, fontWeight: 600, letterSpacing: '-.02em' }}>내 약<br /><span style={{ color: 'var(--color-accent)' }}>노트</span></div>
+            ? <div className="serif" style={{ fontSize: 54, lineHeight: 1.12, fontWeight: 800, letterSpacing: '-.05em' }}>내 약<br /><span style={{ color: 'var(--color-accent)' }}>노트</span></div>
             : s.lang === 'en'
-              ? <div className="g" style={{ fontSize: 60, lineHeight: 0.95, fontWeight: 400, letterSpacing: '-.01em' }}>My Meds<br /><span style={{ fontStyle: 'italic', color: 'var(--color-accent)' }}>Note</span></div>
+              ? <div className="g" style={{ fontSize: 60, lineHeight: 0.95, fontWeight: 800, letterSpacing: '-.04em' }}>My Meds<br /><span style={{ fontStyle: 'italic', color: 'var(--color-accent)' }}>Note</span></div>
               : <div className="serif" style={{ fontSize: 48, lineHeight: 1.15, fontWeight: 600 }}>{L('내약노트')}</div>}
           <div style={{ width: 48, height: 1, background: 'var(--color-accent)' }} />
           <div className="serif" style={{ fontSize: 21, fontWeight: 600, lineHeight: 1.5 }}>{t('onbTitle1')}<br />{t('onbTitle2')}</div>

@@ -237,7 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       const dark = s.theme === 'dark' || (s.theme === 'auto' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1b1a19' : '#f3f2f2');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151413' : '#f6f4f0');
     };
     apply();
     if (s.theme !== 'auto') return;

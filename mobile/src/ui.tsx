@@ -76,10 +76,10 @@ export function SecHead({ name, en, onClick }: { name: string; en?: string; onCl
 
 export function Stats({ items, size = 30 }: { items: { v: string; k: string }[]; size?: number }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length},minmax(0,1fr))` }}>
+    <div className="mcard" style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length},minmax(0,1fr))`, padding: '16px 6px' }}>
       {items.map((r, i) => (
         <div key={i} style={{ textAlign: 'center', padding: '4px 0', borderLeft: i ? '1px solid var(--color-divider)' : 'none' }}>
-          <div className="g tnum" style={{ fontSize: size, lineHeight: 1.1 }}>{r.v}</div>
+          <div className="g tnum" style={{ fontSize: size * 0.85, lineHeight: 1.15, fontWeight: 800 }}>{r.v}</div>
           <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>{r.k}</div>
         </div>
       ))}

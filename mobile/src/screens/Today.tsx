@@ -11,7 +11,7 @@ function Section({ n, title, en, children, gap = 12 }: { n: string; title: strin
     <div style={{ display: 'flex', flexDirection: 'column', gap }}>
       {/* The title keeps its words together; a long English name drops to its own line instead of
           squeezing the title into one letter per line. */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 2, paddingBottom: 10, borderBottom: '1px solid var(--color-text)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12, rowGap: 2, paddingBottom: 10, borderBottom: '1px solid var(--color-divider)' }}>
         <span className="g" style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-accent)' }}>{n}</span>
         <span className="serif" style={{ fontSize: 15, fontWeight: 600, flex: '1 0 auto', wordBreak: 'keep-all' }}>{title}</span>
         <span className="g muted" style={{ fontSize: 12, letterSpacing: '.16em', fontWeight: 700, marginLeft: 'auto', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{en}</span>

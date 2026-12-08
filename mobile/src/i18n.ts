@@ -1,5 +1,6 @@
 import { EXTRA } from './i18n_extra';
 import { DIARY } from './i18n_diary';
+import { MODERN } from './i18n_modern';
 import { CLASSICAL } from './i18n_classical';
 import { XWORD } from './i18n_xword';
 // Translations ported 1:1 from the Claude Design prototype. Korean is the source language;
@@ -170,6 +171,7 @@ Object.assign(D, EXTRA);
 for (const [k, v] of Object.entries(DIARY)) if (!(k in D)) D[k] = v;
 for (const [k, v] of Object.entries(CLASSICAL)) if (!(k in D)) D[k] = v;
 for (const [k, v] of Object.entries(XWORD)) if (!(k in D)) D[k] = v;
+for (const [k, v] of Object.entries(MODERN)) if (!(k in D)) D[k] = v;
 
 export type UiKey = keyof typeof UI;
 export type UiStrings = Record<UiKey, string>;
