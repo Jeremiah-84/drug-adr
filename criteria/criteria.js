@@ -49,7 +49,7 @@ function build() {
   IDX = D.items.map(it => ({ it, nt: norm(it.t), nb: norm(it.x) }));
   $('ver').textContent = `자료 기준일 ${D.v} · 기준 ${D.items.length.toLocaleString()}건 (고시·심사지침)${D.cards && D.cards.length ? ` · 요약 카드 ${D.cards.length}개` : ''}`;
   $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.';
-  for (const q of QUICK) { const b = document.createElement('button'); b.className = 'qs'; b.type = 'button'; b.textContent = q; b.onclick = () => { $('q').value = q; run(); }; $('quick').appendChild(b); }
+  for (const q of QUICK) { const b = document.createElement('button'); b.className = 'qs'; b.type = 'button'; b.textContent = q; b.onclick = () => { $('q').value = q; b.closest('details').open = false; run(); }; $('quick').appendChild(b); }
 }
 
 function expand(term) {
