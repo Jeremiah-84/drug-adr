@@ -11,9 +11,14 @@ and that is not yet in docs/insta/posted.json. Writes posted.json and status.jso
 import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
-API = 'https://graph.instagram.com/' + os.environ.get('IG_API_VERSION', 'v23.0')
+VER = os.environ.get('IG_API_VERSION', 'v23.0')
 PAGES = os.environ.get('PAGES_BASE', 'https://jeremiah-84.github.io/drug-adr/insta')
-TOKEN = os.environ.get('IG_TOKEN', '')
+TOKEN = os.environ.get('IG_TOKEN', '').strip()
+# IG... = Instagram Login token (60 days, refreshed here).
+# EAA... = Facebook Login for Business / system user token (no expiry) -> graph.facebook.com.
+FB = TOKEN.startswith('EAA')
+API = ('https://graph.facebook.com/' if FB else 'https://graph.instagram.com/') + VER
+IG_USER_ID = os.environ.get('IG_USER_ID', '').strip() or '17841423381256141'  # @neuro.md.kr
 ONLY = os.environ.get('ONLY_ID', '').strip()
 DRY = os.environ.get('DRY_RUN', '') == 'true'
 WINDOW_H = float(os.environ.get('WINDOW_H', '6'))
@@ -66,8 +71,12 @@ def main():
     pp = os.path.join(D, 'posted.json')
     posted = json.load(open(pp)) if os.path.exists(pp) else {}
     now = datetime.now(timezone.utc)
-    me = call('GET', 'me', fields='user_id,username')
-    uid = me.get('user_id') or me['id']
+    if FB:
+        me = call('GET', IG_USER_ID, fields='id,username')
+        uid = me['id']
+    else:
+        me = call('GET', 'me', fields='user_id,username')
+        uid = me.get('user_id') or me['id']
     print('account', me.get('username'))
     due = []
     for e in sched:
@@ -95,11 +104,14 @@ def main():
     json.dump(posted, open(pp, 'w'), ensure_ascii=False, indent=1)
     # Keep the token alive: refresh (allowed once it is 24h old) and record expiry.
     st = {'checked': now.isoformat(timespec='seconds'), 'account': me.get('username')}
-    try:
+    if FB:
+        st['token_expires'] = 'never (system user token)'
+    else:
+      try:
         r = call('GET', 'https://graph.instagram.com/refresh_access_token', grant_type='ig_refresh_token')
         st['token_expires'] = (now + timedelta(seconds=int(r.get('expires_in', 0)))).date().isoformat()
         st['token_same'] = r.get('access_token') == TOKEN
-    except Exception as ex:
+      except Exception as ex:
         st['refresh_error'] = str(ex)[:200]
     json.dump(st, open(os.path.join(D, 'status.json'), 'w'), ensure_ascii=False, indent=1)
     if failed:
