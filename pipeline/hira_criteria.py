@@ -65,6 +65,8 @@ def to_text(x):
     x = re.sub(r"<script.*?</script>|<style.*?</style>", "", x, flags=re.S)
     x = re.sub(r"<br\s*/?>|</p>|</div>|</tr>|</li>|</h\d>", "\n", x, flags=re.I)
     x = re.sub(r"</t[dh]>", " ", x, flags=re.I)
+    # a bare "<" in the text (e.g. "BMI < 18.5") is not a tag: keep it
+    x = re.sub(r"<(?![A-Za-z/!])", "&lt;", x)
     x = html.unescape(re.sub(r"<[^>]+>", "", x))
     x = re.sub(r"[ \t\xa0　]+", " ", x)
     return re.sub(r"\n\s*\n+", "\n", x).strip()

@@ -20,7 +20,7 @@ const SYN = [
   ['갑상선', '갑상선'], ['내시경', '내시경'], ['골밀도', '골밀도'], ['심전도', 'ecg', 'ekg'], ['홀터', 'holter', '심전도'],
   ['간기능', '간'], ['신장', '신장'], ['혈액', '혈액'], ['소변', '요'],
 ];
-const QUICK = ['두통 MRI', '뇌 MRI', '경도인지장애 MRI', '신경전도', '근전도', 'F파', '뇌파', '비디오뇌파', '수면다원', '신경인지기능', '신경학적 검사', '초음파', '발한 검사'];
+const QUICK = ['두통 MRI', '뇌 MRI', '경도인지장애 MRI', '신경전도', '근전도', 'F파', '뇌파', '비디오뇌파', '수면다원', '신경인지기능', '신경학적 검사', '초음파', '발한 검사', '비타민 D', '갑상선 기능', '골밀도', '심장초음파', '복부초음파', '갑상선초음파', '수면내시경', '홀터', '당화알부민'];
 
 const norm = s => (s || '').toLowerCase().replace(/[\s·ㆍ,()［］\[\]「」『』"'‘’“”\-_/.:]+/g, '');
 let D = null, IDX = [], lastHits = [], shown = 0;
@@ -49,7 +49,7 @@ function build() {
   IDX = D.items.map(it => ({ it, nt: norm(it.t), nb: norm(it.x) }));
   $('ver').textContent = `자료 기준일 ${D.v} · 기준 ${D.items.length.toLocaleString()}건 (고시·심사지침)${D.cards && D.cards.length ? ` · 요약 카드 ${D.cards.length}개` : ''}`;
   $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.';
-  for (const q of QUICK) { const b = document.createElement('button'); b.className = 'qs'; b.type = 'button'; b.textContent = q; b.onclick = () => { $('q').value = q; run(); }; $('quick').appendChild(b); }
+  for (const q of QUICK) { const b = document.createElement('button'); b.className = 'qs'; b.type = 'button'; b.textContent = q; b.onclick = () => { $('q').value = q; b.closest('details').open = false; run(); }; $('quick').appendChild(b); }
 }
 
 function expand(term) {

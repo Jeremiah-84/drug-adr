@@ -59,6 +59,11 @@ mark{background:var(--mid-soft);color:inherit;padding:0 1px;border-radius:3px}
 .more{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:7px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;align-self:center}
 footer{font-size:.7rem;color:var(--muted);line-height:1.55}
 footer a{color:var(--accent)}
+.qbox summary{list-style:none;cursor:pointer;font-size:.82rem;color:var(--accent);display:inline-flex;gap:4px;align-items:center;user-select:none}
+.qbox summary::-webkit-details-marker{display:none}
+.qbox summary::before{content:"▸";display:inline-block;transition:transform .15s}
+.qbox[open] summary::before{transform:rotate(90deg)}
+.qbox .row{margin-top:8px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -71,7 +76,7 @@ footer a{color:var(--accent)}
 
 <section class="card">
   <input id="q" type="search" placeholder="예: 두통 MRI, 신경전도, 수면다원, 나629, 비타민D" autocomplete="off" aria-label="검사 급여기준 검색" autofocus>
-  <div class="row" id="quick"></div>
+  <details class="qbox"><summary>자주 찾는 검사</summary><div class="row" id="quick"></div></details>
   <div class="row">
     <label class="opt"><input type="checkbox" id="onlyTest" checked> 검사 관련만</label>
     <label class="opt"><input type="checkbox" id="showOld"> 이전 판·삭제된 기준도 보기</label>
