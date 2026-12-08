@@ -21,7 +21,7 @@ export function LangButton() {
   const next = LANGS[(LANGS.indexOf(s.lang) + 1) % LANGS.length];
   return (
     <button type="button" className="g lang-btn" aria-label={`Language: ${LANG_NAMES[s.lang]}`} onClick={() => set({ lang: next })}
-      style={{ height: 32, minWidth: 38, padding: '0 10px', border: '1px solid var(--color-divider)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, letterSpacing: '.08em', background: 'none', color: 'var(--color-text)' }}>
+      style={{ height: 32, minWidth: 38, padding: '0 10px', border: '1px solid var(--color-divider)', borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12.5, fontWeight: 700, letterSpacing: '.04em', background: 'var(--ms-card)', color: 'var(--color-text)' }}>
       {LANG_CODES[s.lang]}
     </button>
   );
@@ -29,7 +29,7 @@ export function LangButton() {
 
 /** App build number shown in 마이 so we can tell whether a phone has the latest version.
  *  Keep it equal to the number in public/sw.js's cache name. */
-const APP_BUILD = 33;
+const APP_BUILD = 34;
 
 export function My() {
   const { s, me, set, go, tab, flash, t, L, F } = useApp();
@@ -63,7 +63,7 @@ export function My() {
   return (
     <div className="page" style={{ paddingTop: 16, gap: 22 }}>
       <span className="kicker">PROFILE</span>
-      <div style={{ display: 'flex', gap: 18, alignItems: 'center', paddingBottom: 22, borderBottom: '1px solid var(--color-divider)' }}>
+      <div className="mcard" style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
         <div className="avatar" style={{ width: 64, height: 64, fontSize: 22, boxShadow: 'inset 0 0 0 4px var(--color-bg),inset 0 0 0 5px color-mix(in srgb,var(--color-accent) 40%,transparent)' }}>{initialOf(me.name, L(me.rel))}</div>
         {editing ? (
           <div className="row" style={{ gap: 8, flex: 1, minWidth: 0 }}>
@@ -114,10 +114,10 @@ export function My() {
           </button>
         </div>
       </div>
-      <div className="col rule-top">
+      <div className="col mcard list">
         {menu.map(mn => (
-          <button key={mn.t} className="tap hov" onClick={mn.go} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 0', borderBottom: '1px solid var(--color-divider)' }}>
-            <span className="serif" style={{ flex: 1, fontSize: 14.5 }}>{L(mn.t)}</span>
+          <button key={mn.t} className="tap tl-row" onClick={mn.go} style={{ padding: '16px 0' }}>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 500 }}>{L(mn.t)}</span>
             <span className="sub">{mn.v}</span>
             <ChevronRight size={16} />
           </button>
@@ -152,7 +152,7 @@ export function Family() {
           const r = adherence(m, 7);
           const sv = slotViews(s, m).filter(x => x.meds.length);
           return (
-            <div key={m.id} style={{ padding: '18px 0', borderBottom: '1px solid var(--color-divider)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div key={m.id} className="mcard" style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <span className="avatar" style={{ width: 42, height: 42, fontSize: 15, borderWidth: s.member === i ? 2 : 1 }}>{initialOf(m.name, L(m.rel))}</span>
                 <button className="tap" style={{ flex: 1, minWidth: 0 }} onClick={() => set({ member: i })}>

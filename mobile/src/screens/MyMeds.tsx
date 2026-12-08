@@ -3,7 +3,7 @@ import { dayKey, useApp, type Med } from '../state';
 import { DrugRow, fmtDay, SlotChips } from './Drugs';
 
 const HOLD_MS = 450;
-const GAP = 0;
+const GAP = 10;
 
 type Drag = { key: string; from: number; y0: number; dy: number; tops: number[]; hs: number[] };
 
@@ -115,19 +115,19 @@ export function MyMedsList() {
           <button onClick={() => { setEditing(v => !v); setAsk(null); }} className="tap" style={{ fontSize: 13, color: 'var(--color-accent-700)', fontWeight: editing ? 600 : 400, padding: '4px 0 4px 12px' }}>{editing ? L('완료') : L('편집')}</button>
         </div>
       )}
-      <div ref={box} className={'col' + (me.meds.length ? ' rule-top' : '')} style={{ gap: GAP, userSelect: 'none', WebkitUserSelect: 'none' }}
+      <div ref={box} className="col" style={{ gap: GAP, userSelect: 'none', WebkitUserSelect: 'none' }}
         onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onContextMenu={e => e.preventDefault()}
         onClickCapture={e => { if (swallowClick.current) { swallowClick.current = false; e.stopPropagation(); e.preventDefault(); } }}>
         {me.meds.map((m, i) => {
           const isDrag = drag?.key === m.key;
           return (
-            <div key={m.key} ref={el => { rows.current[m.key] = el; }} onPointerDown={onDown(m)}
+            <div key={m.key} className="medcard" ref={el => { rows.current[m.key] = el; }} onPointerDown={onDown(m)}
               style={{
                 transform: `translateY(${isDrag ? drag!.dy : shift(i)}px)${isDrag ? ' scale(1.02)' : ''}`,
                 transition: isDrag ? 'none' : 'transform .18s ease',
                 position: 'relative', zIndex: isDrag ? 5 : 1,
-                boxShadow: isDrag ? 'var(--shadow-lg)' : 'none', background: 'var(--color-bg)',
+                boxShadow: isDrag ? 'var(--shadow-lg)' : 'var(--shadow-card)', background: 'var(--ms-card)', borderRadius: 20, padding: '0 16px',
                 WebkitTouchCallout: 'none',
               } as React.CSSProperties}>
               <DrugRow f={m} color={m.color} onOpen={() => { if (!editing) openDrug(m); }}

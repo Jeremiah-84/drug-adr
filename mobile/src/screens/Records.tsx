@@ -21,16 +21,16 @@ export function History() {
   return (
     <div className="page" style={{ paddingTop: 16, gap: 22 }}>
       <Heading eyebrow="RECORDS" title={t.records} />
-      <button className="tap hov" onClick={() => go('report')}
-        style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, padding: '20px 0', borderTop: '1px solid var(--color-text)', borderBottom: '1px solid var(--color-divider)' }}>
+      <button onClick={() => go('report')}
+        className="tap mcard" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, padding: 20, textAlign: 'left' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span className="sub">{t.weekRate} · <span className="link-u">{L('건강 리포트')}</span></span>
-          <span className="g tnum" style={{ fontSize: 64, lineHeight: 0.85 }}>{wk.pct === null ? '—' : wk.pct}{wk.pct !== null && <span style={{ fontSize: 26, color: 'var(--color-accent-700)' }}>%</span>}</span>
+          <span className="g tnum" style={{ fontSize: 56, lineHeight: 0.9, fontWeight: 800 }}>{wk.pct === null ? '—' : wk.pct}{wk.pct !== null && <span style={{ fontSize: 26, color: 'var(--color-accent-700)' }}>%</span>}</span>
         </div>
         <div style={{ display: 'flex', gap: 9, alignItems: 'flex-end', height: 64 }}>
           {wk.per.map((p, i) => (
             <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 10, height: Math.max(2, Math.round((p ?? 0) * 0.46)), border: `1px solid ${p === null ? 'var(--color-divider)' : 'var(--color-accent)'}`, background: i === 6 || p === null ? 'transparent' : 'color-mix(in srgb,var(--color-accent) 35%,transparent)' }} />
+              <div style={{ width: 10, borderRadius: 5, height: Math.max(4, Math.round((p ?? 0) * 0.46)), background: p === null ? 'var(--color-divider)' : i === 6 ? 'color-mix(in srgb,var(--color-accent) 45%,transparent)' : 'var(--color-accent)' }} />
               <span className="muted" style={{ fontSize: 10 }}>{L(labels[i])}</span>
             </div>
           ))}
@@ -39,7 +39,7 @@ export function History() {
       {wk.pct === null && <span className="sub" style={{ marginTop: -12 }}>{L('홈에서 "복용 완료"를 누르면 여기에 쌓여요')}</span>}
       <Stats items={[{ v: String(month.done), k: L('복용 완료') }, { v: String(month.missed), k: L('누락') }, { v: String(me.scans.length), k: L('스캔') }]} />
       {me.meds.length > 0 && (
-        <button className="tap hov row" onClick={() => go('doselog')} style={{ justifyContent: 'space-between', padding: '14px 0', borderTop: '1px solid var(--color-divider)', borderBottom: '1px solid var(--color-divider)', marginTop: -6 }}>
+        <button className="tap mcard row" onClick={() => go('doselog')} style={{ justifyContent: 'space-between', textAlign: 'left' }}>
           <span className="col" style={{ gap: 2, alignItems: 'flex-start' }}>
             <span className="serif" style={{ fontSize: 15, fontWeight: 600 }}>{L('날짜별 복약 기록')}</span>
             <span className="sub" style={{ fontSize: 12 }}>{L('먹은 시간을 눌러 기록을 고칠 수 있어요')}</span>
@@ -59,7 +59,7 @@ export function History() {
         {me.scans.map(sc => {
           const d = new Date(sc.at);
           return (
-            <div key={sc.at} className="col" style={{ borderBottom: '1px solid var(--color-divider)' }}>
+            <div key={sc.at} className="col mcard" style={{ padding: '2px 16px', marginTop: 10 }}>
               <div className="row" style={{ gap: 10 }}>
                 <button className="tap hov" onClick={() => { if (!editing) showFound(sc, false); }}
                   style={{ flex: 1, minWidth: 0, display: 'flex', gap: 16, alignItems: 'center', padding: '14px 0' }}>
@@ -71,7 +71,7 @@ export function History() {
                     <div className="serif ellip" style={{ fontSize: 14.5, fontWeight: 600 }}>{sc.found.map(f => f.name).join(', ')}</div>
                     <div className="muted" style={{ fontSize: 12, fontStyle: 'italic' }}>{F('{0}개 약', sc.found.length)}</div>
                   </div>
-                  <span style={{ fontSize: 10.5, padding: '2px 8px', borderRadius: 3, border: '1px solid var(--color-accent)', color: 'var(--color-accent-700)', flex: 'none' }}>{L(KIND[sc.kind])}</span>
+                  <span style={{ fontSize: 10.5, padding: '3px 10px', borderRadius: 99, background: 'var(--ms-soft)', fontWeight: 600, color: 'var(--color-accent-700)', flex: 'none' }}>{L(KIND[sc.kind])}</span>
                 </button>
                 {editing && (
                   <button aria-label={L('지우기')} onClick={() => setAsk(a => a === sc.at ? null : sc.at)}
@@ -98,7 +98,7 @@ export function History() {
           <button className="tap link-u" onClick={() => setAsk('all')} style={{ fontSize: 12.5, alignSelf: 'flex-start', marginTop: 12 }}>{L('스캔 기록 모두 지우기')}</button>
         ))}
       </div>
-      <button className="tap hov" onClick={() => go('report')} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0', borderTop: '1px solid var(--color-text)', borderBottom: '1px solid var(--color-divider)' }}>
+      <button className="tap mcard" onClick={() => go('report')} style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
         <span className="serif" style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{L('이번 달 건강 리포트')}</span>
         <span className="sub">{L('진료 때 보여주기')}</span>
         <ChevronRight size={16} />

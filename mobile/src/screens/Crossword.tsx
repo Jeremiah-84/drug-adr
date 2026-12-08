@@ -183,7 +183,7 @@ export function Crossword() {
 
       {(['a', 'd'] as const).map(d => (
         <div key={d} style={{ display: 'flex', flexDirection: 'column' }}>
-          <div className="serif" style={{ fontSize: 16, fontWeight: 700, paddingBottom: 8, borderBottom: '1px solid var(--color-text)' }}>
+          <div className="serif" style={{ fontSize: 16, fontWeight: 700, paddingBottom: 8, borderBottom: '1px solid var(--color-divider)' }}>
             {d === 'a' ? L('가로 열쇠') : L('세로 열쇠')}
           </div>
           {entries.map((x, i) => x.d !== d ? null : (

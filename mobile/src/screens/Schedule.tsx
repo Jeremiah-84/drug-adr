@@ -23,16 +23,16 @@ export function Schedule() {
       <Back />
       <Heading eyebrow="SCHEDULE" title={t.sched} sub={t.editHint} />
       {!me.meds.length && <div className="empty">{L('약을 등록하면 먹는 시간별로 모아서 보여드려요.')}</div>}
-      <div className="col rule-top">
+      <div className="col" style={{ gap: 12 }}>
         {slotViews(s, me).map(x => {
           const has = x.meds.length > 0;
           const status = !has ? L('이 시간에 먹는 약이 없어요') : x.ss === 'done' ? L('오늘 복용 완료') : x.ss === 'open' ? F('{0}까지 기록 가능', x.until) : x.ss === 'early' ? F('{0}부터 기록 가능', x.from) : L('기록 시간 지남 · 누락');
           const c = !has ? 'var(--color-neutral-600)' : x.ss === 'done' || x.ss === 'open' ? 'var(--color-accent-700)' : x.ss === 'missed' ? 'var(--color-accent-800)' : 'var(--color-neutral-600)';
           return (
-            <div key={x.k} style={{ padding: '20px 0', borderBottom: '1px solid var(--color-divider)', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div key={x.k} className="mcard" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                 <button className="tap g tnum time-edit" onClick={() => edit(x.k)} aria-label={t.timeTitle}
-                  style={{ fontSize: 40, lineHeight: 1, borderBottom: '1px solid var(--color-accent)', paddingBottom: 2 }}>{x.time}</button>
+                  style={{ fontSize: 34, lineHeight: 1, fontWeight: 800, padding: '4px 10px', margin: '-4px -6px', borderRadius: 12, background: 'var(--ms-soft)' }}>{x.time}</button>
                 <div style={{ flex: 1 }}>
                   <div className="serif" style={{ fontSize: 14.5, fontWeight: 600 }}>{L(x.label)}</div>
                   <div style={{ fontSize: 12, color: c, fontStyle: 'italic' }}>{status}</div>
@@ -42,14 +42,14 @@ export function Schedule() {
               {has && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {x.meds.map(dr => (
-                    <span key={dr.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, padding: '4px 10px', borderRadius: 3, border: '1px solid var(--color-divider)' }}>
-                      <span className="pill-swatch" style={{ width: 14, height: 7, background: dr.color }} />{dr.name}
+                    <span key={dr.key} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5, padding: '5px 11px', borderRadius: 99, background: 'color-mix(in srgb, var(--color-text) 5%, transparent)' }}>
+                      <span className="pill-swatch" style={{ width: 16, height: 9, background: dr.color }} />{dr.name}
                     </span>
                   ))}
                 </div>
               )}
               {has && x.ss === 'open' && (
-                <button className="btn btn-primary serif" style={{ height: 40, fontFamily: 'var(--ms-serif)', fontSize: 13.5 }}
+                <button className="btn btn-primary serif" style={{ height: 46, fontSize: 15 }}
                   onClick={() => { takeSlot(x.k); flash(F('{0} {1} 복용을 기록했어요', x.time, L(x.label))); }}>{t.done}</button>
               )}
             </div>

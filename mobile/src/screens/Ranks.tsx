@@ -35,7 +35,7 @@ export function Ranking({ board, mine, title }: { board: Board; mine?: string; t
   const date = (t: number) => new Date(t).toLocaleDateString(LOCALE[s.lang], { month: 'numeric', day: 'numeric' });
   return (
     <section aria-label={title} style={{ display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingBottom: 8, borderBottom: '1px solid var(--color-text)' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingBottom: 8, borderBottom: '1px solid var(--color-divider)' }}>
         <span className="serif" style={{ fontSize: 16, fontWeight: 700 }}>{title}</span>
         <span className="muted" style={{ fontSize: 12, fontStyle: 'italic' }}>{L('힌트 적은 순 · 빠른 순')}</span>
       </div>

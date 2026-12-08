@@ -25,8 +25,9 @@ const SCREENS: Partial<Record<Screen, () => ReactNode>> = {
   history: History, report: Report, doselog: DoseLog, search: Search, pill: Pill, my: My, family: Family, pharmacy: Pharmacy,
 };
 
-/** Body serif per language. */
-const SERIF = { ko: "'Noto Serif KR',serif", en: "'Lora','Noto Serif KR',serif", ja: "'Noto Serif JP','Noto Serif KR',serif", zh: "'Noto Serif SC','Noto Serif KR',serif" } as const;
+/** Body face per language (the modern design is sans-serif; the variable keeps its old name). */
+const SANS = "'Pretendard','Noto Sans KR',system-ui,sans-serif";
+const SERIF = { ko: SANS, en: "'Pretendard',system-ui,'Noto Sans KR',sans-serif", ja: "'Noto Sans JP'," + SANS, zh: "'Noto Sans SC'," + SANS } as const;
 const SPLASH_FONT = { ko: 'Noto Serif KR', en: 'Lora', ja: 'Noto Serif JP', zh: 'Noto Serif SC' } as const;
 
 /** Quote of the day: one per local calendar day, cycling through the ten philosophers. */
@@ -43,7 +44,7 @@ function Shell() {
   const isOnb = screen === 'onboarding';
 
   useLayoutEffect(() => {
-    document.documentElement.style.setProperty('--ms-serif', SERIF[s.lang]);
+    document.documentElement.style.setProperty('--ms-sans', SERIF[s.lang]);
   }, [s.lang]);
 
   // The app keeps its own scroll positions; the browser must not restore any on back/forward.

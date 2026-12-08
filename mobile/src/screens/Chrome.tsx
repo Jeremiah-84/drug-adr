@@ -398,7 +398,7 @@ export function BottomNav() {
   return (
     <nav className="nav-bar">
       {NAV.map(({ k, l, Icon }) => (
-        <button key={k} className={cur === k ? 'on' : ''} aria-current={cur === k ? 'page' : undefined}
+        <button key={k} className={(cur === k ? 'on' : '') + (k === 'scan' ? ' fab' : '')} aria-current={cur === k ? 'page' : undefined}
           onClick={() => (k === 'scan' ? go('scan') : tab(k))}>
           <span className="ic"><Icon /></span>
           <span className="lb">{L(l)}</span>
