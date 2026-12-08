@@ -4,7 +4,7 @@
 const CFG = window.ADR_CONFIG || { mode: 'web', remote: '' };
 const IS_EXT = !!(window.chrome && chrome.runtime && chrome.runtime.id);
 const $ = id => document.getElementById(id);
-if (!IS_EXT) $('navDrug').href = './';
+const DP = CFG.dataPath || 'data/';   // 웹은 ../data/ (약 자료와 같은 폴더)
 const HIRA = 'https://www.hira.or.kr/rc/insu/insuadtcrtr/InsuAdtCrtrPopup.do?';
 const GROUP = { g: ['고시', 'b-g'], s: ['심사지침', 'b-s'], h: ['행정해석', 'b-h'] };
 
@@ -27,7 +27,7 @@ let D = null, IDX = [], lastHits = [], shown = 0;
 
 async function loadData() {
   let local = null;
-  try { local = await (await fetch('data/criteria.json')).json(); } catch (e) {}
+  try { local = await (await fetch(DP + 'criteria.json')).json(); } catch (e) {}
   if (IS_EXT && CFG.remote) {
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
