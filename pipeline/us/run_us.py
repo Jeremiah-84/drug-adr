@@ -4,7 +4,7 @@
   python3 pipeline/us/fetch_labels.py --cache .cache-us      # openFDA 라벨 일괄 내려받기 (약 1.8 GB, 몇 분)
   python3 pipeline/us/run_us.py --cache .cache-us --out docs/us/data
 
-1) 먹는 약(route ORAL) 단일 성분 라벨을 성분별로 묶고
+1) 먹는 약·주사·외용(흡입·점안·피부 등) 단일 성분 라벨을 성분별로 묶고
 2) 성분마다 대표 라벨 1개를 고른 뒤 (신약 NDA 우선 → 이상반응 표가 있는 것 → 최신)
 3) 이상반응·경고·신/간기능 정보를 규칙으로 추출하고 (AI 없음)
 4) 상품명(복합제 포함) → 성분 색인을 만들어
@@ -18,11 +18,22 @@ from problems import PROBLEMS
 from run import base_name, slug
 
 # 성분 이름에서 떼어 낼 말 (한국판 염 목록에 더해 FDA 표기)
-EXTRA = r"\b(usp|nf|er|xr|dr|odt|extended[- ]release|delayed[- ]release|tablets?|capsules?|oral|solution|suspension|chewable|film[- ]coated)\b"
+EXTRA = r"\b(usp|nf|er|xr|dr|odt|extended[- ]release|delayed[- ]release|tablets?|capsules?|oral|solution|suspension|chewable|film[- ]coated|injection|injectable|for injection|cream|ointment|gel|lotion|topical|ophthalmic|nasal|spray|inhalation|aerosol|powder|patch|transdermal)\b"
 SKIP_TYPES = ("HOMEOPATHIC", "UNAPPROVED HOMEOPATHIC")
 # 먹는 약이지만 이상반응 검색 대상이 아닌 것들 (영양·진단·소화관 세척 등)
 SKIP_ING = re.compile(r"\b(barium|sodium fluoride|fluoride|vitamin|multivitamin|electrolyte|polyethylene glycol 3350 with|ascorbic|cyanocobalamin|folic acid|iron|ferrous|zinc|calcium carbonate|"
-                      r"glucose|dextrose|water|alcohol|menthol|camphor|benzocaine|sennosides?|docusate|bisacodyl|simethicone|homeopath)\b", re.I)
+                      r"glucose|dextrose|water|alcohol|menthol|camphor|benzocaine|sennosides?|docusate|bisacodyl|simethicone|homeopath|"
+                      # 주사·외용에서 이상반응 검색 대상이 아닌 것들: 조영제·방사성 진단약·수액·알레르겐·자외선 차단제·소독제
+                      r"io(hexol|pamidol|dixanol|versol|promide|meprol)|gado\w+|perflutren|hexafluoride|technetium|tc[- ]?99m|fludeoxyglucose|f[- ]?18|ga[- ]?68|"
+                      r"rubidium|thallium|indium|xenon|sodium chloride|lactated|ringer|plasma-?lyte|amino acids?|lipid injectable|soybean oil|fish oil triglycerides|"
+                      r"allergenic|pollen|mite|venom|dander|avobenzone|octinoxate|oxybenzone|homosalate|octocrylene|octisalate|titanium dioxide|zinc oxide|"
+                      r"benzalkonium|chlorhexidine|povidone|isopropyl|ethanol|hydrogen peroxide|sterile water|oxygen|nitrogen|carbon dioxide|helium|nitrous oxide|"
+                      # 진단용 색소·방사성 동위원소·미량 원소·첨가물·조직 제품 (화면 읽기에서 흔한 낱말로 잘못 잡히기도 함)
+                      r"air|heptahydrate|unspecified|nitric|nitrite|tetradecyl|trisodium|cupric|chromic|copper|manganese|selenium|silver|potassium acetate|sodium acetate|"
+                      r"glycine|sorbitol|cysteine|glycerophosphate|ammonium|edetate|talc|tissue|stool|felis|coccidioides|tuberculin|benzylpenicilloyl|"
+                      r"histamine|methacholine|fluorescein|indocyanine|isosulfan|trypan|brilliant blue|indigotindisulfonate|pafolacianine|pegulicianine|ethiodized|"
+                      r"diatrizoate|iothalamate|mebrofenin|medronic|oxidronate|tetrofosmin|betiatide|gozetotide|sincalide|pentetate|pentetic|albumin aggregated|"
+                      r"[a-z]{1,2}-\d{2,3}m?)\b", re.I)
 
 def ing_id(name):
     n = re.sub(EXTRA, " ", (name or "").lower())
@@ -31,8 +42,23 @@ def ing_id(name):
         b = re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\- ]", " ", n)).strip()
     return b
 
-def is_oral(r):
-    return any("ORAL" in x.upper() for x in r["of"].get("route") or [])
+ORAL_R = {"ORAL", "SUBLINGUAL", "BUCCAL"}
+TOP_R = re.compile(r"TOPICAL|OPHTHALMIC|INHALATION|NASAL|TRANSDERMAL|VAGINAL|RECTAL|OTIC|^CUTANEOUS|DENTAL|PERIODONTAL|URETHRAL|INTRAVESICAL|ENDOTRACHEAL|^MUCOSAL|SCALP")
+FORMS = ["경구", "주사", "외용"]
+def form_of(r):
+    """라벨의 투여 경로 → 경구(먹는 약)·주사·외용(흡입·점안·피부·질 등). 한국판과 같은 이름을 씀"""
+    rs = [x.upper() for x in r["of"].get("route") or []]
+    if any(x in ORAL_R for x in rs): return "경구"
+    if any(TOP_R.search(x) for x in rs): return "외용"
+    if rs: return "주사"
+    # 일부 라벨(Humira 등 키트 포장)은 openFDA 투여 경로가 비어 있음 → 단일 성분이면 용법 글에서 주사인지 판단하고 성분은 일반명으로
+    gn = (r["of"].get("generic_name") or [""])[0]
+    if not r["of"].get("substance_name") and gn and not re.search(r",| and |/", gn, re.I):
+        da = " ".join(r.get("dosage_and_administration") or [])[:3000]
+        if re.search(r"subcutaneous|intravenous|intramuscular|inject", da, re.I) and not re.search(r"\b(tablets?|capsules?) (orally|by mouth)", da, re.I):
+            r["of"]["substance_name"] = [re.sub(r"-[a-z]{4}$", "", gn.lower())]   # adalimumab-adbm → adalimumab (바이오시밀러 접미어)
+            return "주사"
+    return None
 
 # 재포장(repackager) 회사 라벨은 원개발사 라벨을 그대로 옮긴 것이므로 대표 라벨로는 원개발사 것을 고름
 REPACK = re.compile(r"repack|prepack|bryant ranch|a-s medication|proficient rx|nucare|pd-rx|aphena|preferred pharm|northwind|coupler|american health packaging|"
@@ -58,6 +84,8 @@ STOP = {"oral", "tablets", "capsules", "solution", "regular", "extra", "strength
         "migraine", "fever", "children", "childrens", "junior", "infants", "adult", "tablet", "tablets", "caplets", "gelcaps", "softgels", "liquid", "gels",
         "hour", "daily", "release", "extended", "acid", "reducer", "heartburn", "antacid", "laxative", "stool", "softener", "nasal", "cough", "chest", "mucus"}
 
+INN_TAIL = {"glargine", "degludec", "detemir", "lispro", "aspart", "glulisine", "human", "isophane", "regular", "alfa", "beta", "pegol"}
+
 def clean_brand(b):
     """'ADVIL PM- diphenhydramine citrate and ibuprofen tablet, coated' → 'Advil PM'"""
     b = re.split(r"\s+-\s+|-\s+(?=[a-z])|,|\(|\s+(?=[a-z]{4,}\b)", b or "")[0].strip()
@@ -77,11 +105,12 @@ def main():
             r = json.loads(line)
             pt = " ".join(r["of"].get("product_type") or []).upper()
             if any(s in pt for s in SKIP_TYPES): continue
-            if not is_oral(r): continue
+            r["form"] = form_of(r)
+            if not r["form"]: continue
             apn = " ".join(r["of"].get("application_number") or []).upper()
             if not apn: continue   # 승인 번호 없는 라벨(미승인·동종요법 등)은 뺌
             labels.append(r)
-    print("oral labels", len(labels), flush=True)
+    print("labels", len(labels), collections.Counter(r["form"] for r in labels), flush=True)
 
     # 성분 묶기: 단일 성분 라벨만 대표 라벨 후보, 복합제는 상품명 색인에만 씀
     groups = collections.defaultdict(list)
@@ -99,7 +128,8 @@ def main():
         w = gid.split(" ")
         for k in range(len(w) - 1, 0, -1):
             head = " ".join(w[:k])
-            if head in groups and head != gid:
+            # 염·용매화물만 다른 이름일 때만 (insulin glargine 을 insulin 에 합치지 않게)
+            if head in groups and head != gid and all(re.search(r"(ate|ide|solvate|glycol|propylene|hydrate|ium|mil|ine)$", x) and x not in INN_TAIL for x in w[k:]):
                 groups[head].extend(groups.pop(gid)); break
     print("single-ingredient groups", len(groups), flush=True)
 
@@ -107,14 +137,17 @@ def main():
     def rep_key(r, pop):
         pt = " ".join(r["of"].get("product_type") or []).upper()
         # 처방약 → 신약(NDA) → 라벨이 가장 많은 상품명(재포장 라벨이 많을수록 널리 쓰이는 원개발 상품) → 이상반응 표 → 최신
-        return (0 if "PRESCRIPTION" in pt else 1, app_rank(r), 0 if r.get("adverse_reactions") else 1, -pop.get(bkey(r), 0), repack(r),
+        # 먹는 약 → 주사 → 외용 순으로 대표 라벨을 고름 (한국판과 같음)
+        return (0 if "PRESCRIPTION" in pt else 1, FORMS.index(r["form"]), app_rank(r), 0 if r.get("adverse_reactions") else 1, -pop.get(bkey(r), 0), repack(r),
                 0 if r.get("adverse_reactions_table") else 1, -int(r.get("date") or 0))
 
     drugs = {}
     for gid, rs in groups.items():
         rx = [r for r in rs if "PRESCRIPTION" in " ".join(r["of"].get("product_type") or []).upper()]
-        # 처방약 라벨이 없는 일반약은 이상반응·경고 항목이 있는 것만 (아세트아미노펜처럼 경고문만 있는 일반약 포함)
-        if not rx and not any(r.get("adverse_reactions") or r.get("warnings") for r in rs): continue
+        # 처방약 라벨이 없는 일반약은 먹는 약 중 이상반응·경고 항목이 있는 것만 (아세트아미노펜처럼 경고문만 있는 일반약 포함).
+        # 주사·외용 일반약(자외선 차단제·소독제 등)은 뺌
+        if not rx and not any((r.get("adverse_reactions") or r.get("warnings")) and r["form"] == "경구" for r in rs): continue
+        forms = sorted({r["form"] for r in (rx or rs)}, key=FORMS.index)
         pop = collections.Counter(k for k in (bkey(r) for r in rs if app_rank(r) == 0) if k and ing_id(k) != gid and gid not in k)
         rs.sort(key=lambda r: rep_key(r, pop))
         brands = collections.Counter()
@@ -125,31 +158,42 @@ def main():
                 ws = re.findall(r"[a-z0-9]+", b.lower())
                 if b and len(re.sub(r"[^A-Za-z0-9]", "", b)) >= 4 and re.match(r"[A-Z]", b) and not all(w in STOP or w.isdigit() for w in ws) and ing_id(b) != gid and gid not in b.lower() and len(b) <= 30: brands[b] += 1
         gname = title((rs[0]["of"].get("generic_name") or [gid])[0])
-        drugs[gid] = {"id": gid, "rep": rs[0], "generic": gname, "brands": [b for b, _ in brands.most_common(6)]}
+        drugs[gid] = {"id": gid, "rep": rs[0], "generic": gname, "brands": [b for b, _ in brands.most_common(6)], "forms": forms}
     print("ingredients", len(drugs), flush=True)
 
     # 상품명 → 성분 (단일 성분 + 복합제). 짧거나 흔한 낱말인 상품명은 화면 읽기에서 엉뚱하게 잡히므로 뺌
     WORDS = {w for g in drugs for w in g.split()}
-    products = collections.defaultdict(set)
-    def add_prod(name, ids):
+    products = collections.defaultdict(set); pforms = collections.defaultdict(set)
+    def add_prod(name, ids, form="경구"):
         n = clean_brand(name)
         k = re.sub(r"[^a-z0-9]", "", n.lower())
         ws = re.findall(r"[a-z0-9]+", n.lower())
         if len(k) < 4 or not re.match(r"[A-Z]", n) or all(w in STOP or w.isdigit() for w in ws): return
         if all(w in STOP or w in WORDS or w.isdigit() for w in ws): return   # 성분 이름·흔한 말로만 된 이름 (Alogliptin and Pioglitazone 등)
         if k in drugs or n.lower() in drugs: return
-        products[n].update(ids)
+        products[n].update(ids); pforms[n].add(form)
     for gid, rs in groups.items():
         if gid not in drugs: continue
         for r in rs:
             if app_rank(r) == 0:
                 for b in r["of"].get("brand_name") or []:
-                    if ing_id(b) != gid: add_prod(b, [gid])
+                    if ing_id(b) != gid: add_prod(b, [gid], r["form"])
     for r in combos:
-        if app_rank(r) != 0: continue
+        if app_rank(r) != 0 or not r["form"]: continue
         ids = sorted({ing_id(s) for s in r["of"].get("substance_name") or []} & set(drugs))
         if len(ids) < 2: continue
-        for b in r["of"].get("brand_name") or []: add_prod(b, ids)
+        for b in r["of"].get("brand_name") or []: add_prod(b, ids, r["form"])
+    # 상품명 첫 낱말(Flonase Allergy Relief → Flonase)도 인식: 그 낱말로 시작하는 상품이 모두 단일 성분이고 성분이 2개 이하일 때만
+    first = collections.defaultdict(list)
+    for n, ids in products.items():
+        w = n.split()
+        if len(w) > 1: first[w[0]].append((n, ids))
+    for w0, lst in first.items():
+        u = set().union(*[ids for _, ids in lst])
+        k = w0.lower()
+        if w0 in products or len(k) < 5 or not re.match(r"[A-Z][a-z]+$", w0) or k in STOP or k in WORDS: continue
+        if all(len(ids) == 1 for _, ids in lst) and len(u) <= 2:
+            products[w0].update(u); pforms[w0].update(*[pforms[n] for n, _ in lst])
     print("brand names", len(products), flush=True)
 
     os.makedirs(os.path.join(a.out, "d"), exist_ok=True)
@@ -165,17 +209,17 @@ def main():
         f = slug(gid)
         json.dump(rec, open(os.path.join(a.out, "d", f + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))
         index.append({"id": gid, "f": f, "ko": d["generic"], "en": gid, "brand": ", ".join(d["brands"][:3]), "seq": r["set_id"],
-                      "tier": 1 if app_rank(r) == 0 else 2, "form": ["경구"], "p": sorted(rec["adr"].keys())})
+                      "tier": 1 if app_rank(r) == 0 else 2, "form": d["forms"], "p": sorted(rec["adr"].keys())})
         if i % 200 == 0: print("extract", i, "/", len(drugs), flush=True)
     known = {x["id"] for x in index}
     prod_idx = {k: sorted(v & known) for k, v in sorted(products.items()) if v & known}
     exp = {}
     try: exp = json.load(open(os.path.join(a.cache, "export.json")))
     except Exception: pass
-    version = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H%M")
+    version = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H%M")
     json.dump({"version": version, "source": "openFDA drug label", "export": exp.get("export_date"), "drugs": index,
                "problems": [{"id": p, "category": c, "name": n} for p, c, n, _ in PROBLEMS],
-               "products": prod_idx, "pform": {}}, open(os.path.join(a.out, "index.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+               "products": prod_idx, "pform": {k: "·".join(sorted(pforms[k], key=FORMS.index)) for k in prod_idx if pforms[k] != {"경구"}}}, open(os.path.join(a.out, "index.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"version": version, "drugs": len(index), "products": len(prod_idx)}, open(os.path.join(a.out, "version.json"), "w"))
     print("done", version, "ingredients", len(index), "brand names", len(prod_idx))
 
