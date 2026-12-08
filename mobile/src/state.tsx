@@ -327,7 +327,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const me = s.members[s.member];
   useEffect(() => { need(me.meds.flatMap(m => m.ids)); }, [me.id, me.meds.length, need]);
 
-  // Dose reminders while the app is open (web apps cannot ring once fully closed).
+    // Dose reminders while the app is open (web apps cannot ring once fully closed).
   useEffect(() => {
     const fired = new Set<string>();
     const id = window.setInterval(() => {
@@ -340,7 +340,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (fired.has(tag) || (m.taken[dayKey()] || []).includes(k)) continue;
         fired.add(tag);
         const body = meds.filter(x => x.slots.includes(k)).map(x => x.name).join(', ');
-        try { if ('Notification' in window && Notification.permission === 'granted') new Notification(translate(st.lang, '복용할 시간이에요') + ' · ' + st.times[k], { body, icon: './icon-192.png' }); } catch { /* ignore */ }
+        void showNote(translate(st.lang, '복용할 시간이에요') + ' · ' + st.times[k], body, 'dose-' + k);
       }
     }, 20000);
     return () => clearInterval(id);
@@ -385,4 +385,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.lang = s.lang === 'zh' ? 'zh-CN' : s.lang; }, [s.lang]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Show a phone notification. Android Chrome (and the Play Store app) refuse `new Notification()`
+ *  ("Illegal constructor"), so it goes through the service worker; the constructor is only a
+ *  fallback for desktop browsers without one. Resolves false if nothing could be shown. */
+export async function showNote(title: string, body: string, tag?: string): Promise<boolean> {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  const opts: NotificationOptions = { body, icon: './icon-192.png', badge: './icon-192.png', tag };
+  try {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    if (reg) { await reg.showNotification(title, opts); return true; }
+  } catch { /* fall through */ }
+  try { new Notification(title, opts); return true; } catch { return false; }
 }

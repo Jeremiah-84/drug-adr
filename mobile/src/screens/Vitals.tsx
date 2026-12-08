@@ -24,10 +24,10 @@ function useVitalsView(): View {
   const { s, me, L, F } = useApp();
   const bp = me.bp, glu = me.glu;
   if (s.vt === 'bp') {
-    const rows = bp.map(e => ({ ...trBadge(bpSt(e.s, e.di), L), d: e.d, time: e.time, big: `${e.s}/${e.di}`, sub: F('맥박 {0}', e.p) }));
+    const rows = bp.map(e => ({ ...trBadge(bpSt(e.s, e.di), L), d: e.d, time: e.time, big: `${e.s}/${e.di}`, sub: e.p > 0 ? F('맥박 {0}', e.p) : '' }));
     const last7 = bp.slice(0, 7).reverse();
     return {
-      unit: 'mmHg', addLabel: L('혈압 기록하기'), rows, last: rows.length ? { ...rows[0], sub: F('맥박 {0} bpm', bp[0].p) } : null,
+      unit: 'mmHg', addLabel: L('혈압 기록하기'), rows, last: rows.length ? { ...rows[0], sub: bp[0].p > 0 ? F('맥박 {0} bpm', bp[0].p) : '' } : null,
       refs: [{ b: px(140, 50, 180), l: '140' }, { b: px(90, 50, 180), l: '90' }],
       cols: last7.map(e => ({
         d: e.d.slice(3), b: px(e.di, 50, 180), h: Math.max(6, px(e.s, 50, 180) - px(e.di, 50, 180)),
@@ -37,7 +37,7 @@ function useVitalsView(): View {
       stats: [
         { v: last7.length ? `${avg(last7, e => e.s)}/${avg(last7, e => e.di)}` : '-', k: L('7일 평균') },
         { v: last7.length ? `${Math.max(...last7.map(e => e.s))}` : '-', k: L('최고 수축기') },
-        { v: last7.length ? `${avg(last7, e => e.p)}` : '-', k: L('평균 맥박') },
+        { v: last7.some(e => e.p > 0) ? `${avg(last7.filter(e => e.p > 0), e => e.p)}` : '-', k: L('평균 맥박') },
       ],
       note: L('아침에 약 먹기 전, 매일 같은 시간에 재면 변화를 비교하기 좋아요.'),
     };

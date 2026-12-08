@@ -58,7 +58,7 @@ export function DrugRow({ f, color, right, onOpen, foot }: { f: Found; color: st
           {pillIcon(color)}
           <div className="col" style={{ flex: 1, minWidth: 0, gap: 4 }}>
             <div className="serif" style={{ fontSize: 15.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.name}</div>
-            <div className="sub">{f.ids.map(i => ingName(i, s.lang)).join(' · ')}</div>
+            {f.ids.map(i => ingName(i, s.lang)).join(' · ') !== f.name && <div className="sub">{f.ids.map(i => ingName(i, s.lang)).join(' · ')}</div>}
             <div style={{ display: 'flex', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
               {info.loading ? <Badge b={{ t: L('불러오는 중…'), c: 'var(--color-neutral-600)', bd: 'var(--color-divider)' }} />
                 : info.rows.length ? <>
@@ -188,7 +188,7 @@ export function Detail() {
         <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span className="kicker ellip" style={{ letterSpacing: '.2em' }}>{en}</span>
           <span className="serif" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.35, wordBreak: 'keep-all' }}>{f.name}</span>
-          <span className="sub">{f.ids.map(i => ingName(i, s.lang)).join(' · ')}</span>
+          {f.ids.map(i => ingName(i, s.lang)).join(' · ') !== f.name && <span className="sub">{f.ids.map(i => ingName(i, s.lang)).join(' · ')}</span>}
           {pro && info.dets.map(({ id, d }) => <span key={id} className="muted tnum" style={{ fontSize: 11.5 }}>{L('품목기준코드')} {d.seq}</span>)}
         </div>
       </div>
