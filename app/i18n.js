@@ -134,7 +134,8 @@ window.I18N_US={
   organHint:'From the Dosage and Administration, Contraindications and Use in Specific Populations sections of the FDA label.',
   foot:'Source: FDA-approved prescribing information (Structured Product Labeling) via openFDA, U.S. public-domain data, updated monthly. Each ingredient uses one representative label, preferring the original brand (NDA) label. Results are extracted automatically by fixed rules (no AI), so omissions or misclassification are possible: always check the evidence sentence and the full label on DailyMed. This is reference information from official labeling, not medical advice, and is not intended to diagnose or to replace clinical judgment. Not affiliated with or endorsed by the FDA.',
   intro:'<p>This tool shows adverse reactions <b>extracted automatically by fixed rules</b> from official FDA drug labels (no AI). Omissions or misclassification are possible, so check the evidence sentence and the full label, and use it only as a reference alongside clinical judgment. It is not medical advice.</p><p>Screen reading works <b>only on this computer</b> and never sends prescriptions or patient information anywhere. Searched drugs are cleared when you close the panel.</p><p style="font-size:.85rem"><b>Anonymous usage statistics</b> (usage counts, searched ingredients, selected problems) help improve the tool. Text read from the screen, typed sentences and patient information are never sent.</p>',
-  counts:(f,n,p)=>`Covers ${n} oral ingredients and ${p} U.S. brand names.`,
+  counts:(f,n,p)=>`Covers ${n} ${f?'oral, injectable and topical/inhaled ':'oral '}ingredients and ${p} U.S. brand names.`,
+  fTop:'Topical / inhaled / eye drops',
   noMatch:'No matching item; searching the label text instead.',
   ftNone:'Not found in the Adverse Reactions or Warnings sections of the selected drugs.',source:'FDA label (DailyMed)',
   evidence:'Show evidence',autoDoc:'generic label',label:'Label: ',
@@ -142,5 +143,5 @@ window.I18N_US={
   capHowExt:'Capture just the medication list (<kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>, Mac <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd>), click this box once, then press <kbd>Ctrl</kbd>+<kbd>V</kbd>. To use an image file, press 📁 or drop it here.',
   capTitle:'Paste a screenshot of the medication list',
   subWeb:'Type a drug name, paste a medication list, or paste a screenshot of it to add drugs.',
-  noDrug:'Not in the database (oral FDA-labeled drugs only)',
+  noDrug:'Not in the database',
 };

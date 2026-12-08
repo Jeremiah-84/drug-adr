@@ -5,7 +5,7 @@
 데이터는 docs/us/data (pipeline/us/run_us.py 가 만듦). 주소를 빼면 기본 공개 주소를 씁니다."""
 import gzip, json, os, re, shutil, sys, zipfile
 NAME = "Rx Label Lens"            # 스토어·화면에 보이는 이름 (미국 상표 확인 후 확정)
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DEFAULT_REMOTE = "https://jeremiah-84.github.io/drug-adr/"
 remote = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_REMOTE
 if remote and not remote.endswith("/"): remote += "/"

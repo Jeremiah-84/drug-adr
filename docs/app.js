@@ -93,7 +93,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,'');
 const link=d=>US?`https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${encodeURIComponent(d.seq)}`:`https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=${d.seq}`;
 const $=id=>document.getElementById(id);
-if(US)['pillbox','ixbox','formsel','camrow'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
+if(US)['pillbox','ixbox','camrow'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
 const PF=D.pform||{};
 const PRODS=Object.entries(D.products||{}).map(([name,ids])=>({name,n:norm(name),ids,form:PF[name]?PF[name].split('·'):null}));
 function save(){}
@@ -139,10 +139,11 @@ const wnorm=s=>' '+String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' '
 let USKEYS=null;
 function findDrugsUS(text){
   if(!USKEYS){USKEYS=[];
-    for(const d of D.drugs)for(const k of [d.en,d.ko,...String(d.brand||'').split(/,\s*/)])if(k&&k.replace(/[^a-z0-9]/gi,'').length>=4)USKEYS.push([wnorm(k),[d.id]]);
-    for(const p of PRODS)USKEYS.push([wnorm(p.name),p.ids])}
+    for(const d of D.drugs)for(const k of [d.en,d.ko,...String(d.brand||'').split(/,\s*/)])if(k&&k.replace(/[^a-z0-9]/gi,'').length>=4)USKEYS.push([wnorm(k),[d.id],d.form]);
+    for(const p of PRODS)USKEYS.push([wnorm(p.name),p.ids,p.form])}
   const t=wnorm(text),found=[];
-  for(const [k,ids] of USKEYS)if(t.includes(k))for(const id of ids)if(!found.includes(id))found.push(id);
+  // 고른 제형(먹는 약·주사·외용)에 해당하는 약만
+  for(const [k,ids,fs] of USKEYS)if(formOk(fs)&&t.includes(k))for(const id of ids)if(!found.includes(id))found.push(id);
   return found}
 function findDrugs(text){
   if(US)return findDrugsUS(text);
