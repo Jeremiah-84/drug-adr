@@ -9,9 +9,9 @@ root = os.path.dirname(os.path.abspath(__file__))
 dist = os.path.join(root, "dist", "drug-adr-extension")
 shutil.rmtree(dist, ignore_errors=True); os.makedirs(dist)
 shutil.rmtree(dist); shutil.copytree(os.path.join(root, "extension"), dist)
-for f in ("panel.html", "app.js", "i18n.js", "criteria.html", "criteria.js"): shutil.copy(os.path.join(root, "app", f), dist)
+for f in ("panel.html", "app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), dist)
 # 바코드(웹 카메라 전용)·포털 페이지용 자료는 확장에 필요 없어서 뺌
-shutil.copytree(os.path.join(root, "docs", "data"), os.path.join(dist, "data"), ignore=shutil.ignore_patterns("barcode.json", "brief.json", "history_*.json", "seq.json", "criteria-version.json"))
+shutil.copytree(os.path.join(root, "docs", "data"), os.path.join(dist, "data"), ignore=shutil.ignore_patterns("barcode.json", "brief.json", "history_*.json", "seq.json", "criteria*.json"))  # 검사 급여기준은 별도 확장(build_criteria.py)
 # 글자 인식(OCR) 프로그램·한글/영어 자료를 패키지 안에 담음 (MV3는 원격 코드 금지). 크롬·엣지 114+는 SIMD를 지원하므로 SIMD 없는 판은 뺌
 shutil.copytree(os.path.join(root, "docs", "vendor", "ocr"), os.path.join(dist, "vendor", "ocr"), ignore=shutil.ignore_patterns("tesseract-core-lstm.wasm.js", "*.gz"))
 # 엣지 스토어는 패키지 안 압축(.gz) 파일을 거부 → 언어 자료는 풀어서 넣음
@@ -37,7 +37,7 @@ if not remote: print("경고: remote 주소가 비어 있음 → 이 패키지�
 # 웹 버전
 web = open(os.path.join(root, "app", "panel.html"), encoding="utf-8").read().replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f6f5c">\n<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>\n</head>', 1)
 open(os.path.join(root, "docs", "index.html"), "w", encoding="utf-8").write(web)
-for f in ("app.js", "i18n.js", "criteria.html", "criteria.js"): shutil.copy(os.path.join(root, "app", f), os.path.join(root, "docs", f))
+for f in ("app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), os.path.join(root, "docs", f))
 open(os.path.join(root, "docs", "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": ""}) + ";\n")
 z = os.path.join(root, "dist", "drug-adr-extension.zip")
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
