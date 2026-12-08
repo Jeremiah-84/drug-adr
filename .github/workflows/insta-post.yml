@@ -1,0 +1,46 @@
+name: Instagram auto-post
+
+on:
+  schedule:
+    - cron: '35 11 * * *'   # 20:35 KST (weekday evening slot)
+    - cron: '5 1 * * *'     # 10:05 KST (weekend morning slot)
+  workflow_dispatch:
+    inputs:
+      only_id:
+        description: 'Post this set id now (e.g. day1-1214-mon-side-effect). Empty = whatever is due.'
+        required: false
+        default: ''
+      dry_run:
+        description: 'true = only show what would be posted'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insta-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Post due carousels
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          ONLY_ID: ${{ github.event.inputs.only_id }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: python insta/post.py
+      - name: Save posted log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/insta/posted.json docs/insta/status.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "insta: update posted log" && git push)
