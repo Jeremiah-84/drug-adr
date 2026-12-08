@@ -45,7 +45,7 @@ type Saved = {
   onboarded?: boolean;
   role?: Role;
   /** Today's quiz answer: day key + picked option. */
-  quiz?: { d: string; pick: number };
+  quiz?: { d: string; pick: number; q?: string };
   /** Screen colours: light paper (default), dark, or follow the phone setting. */
   theme?: Theme;
   /** Letter size for people who see small text poorly: 보통 / 크게 / 아주 크게. */
