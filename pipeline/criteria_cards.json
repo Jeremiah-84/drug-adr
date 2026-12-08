@@ -41,7 +41,7 @@
         "k": "mtgHmeDd=20240730&sno=4&mtgMtrRegSno=0006"
       }
     ],
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "mci-mri",
@@ -72,7 +72,7 @@
         "k": "mtgHmeDd=20231229&sno=6&mtgMtrRegSno=0029"
       }
     ],
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "neuro-us",
@@ -105,7 +105,7 @@
       }
     ],
     "note": "경동맥·경두개(TCD) 초음파만 따로 정한 고시는 이 자료에서 찾지 못해 일반 초음파 기준을 적었음 — 꼭 확인 필요",
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "emg-ncs",
@@ -141,7 +141,7 @@
       }
     ],
     "note": "2025.9.1. 개정으로 '신경근병증' → '신경, 근육질환'으로 적응증이 명확해짐",
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "psg",
@@ -174,7 +174,7 @@
         "k": "mtgHmeDd=20231229&sno=6&mtgMtrRegSno=0019"
       }
     ],
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "mslt",
@@ -205,7 +205,7 @@
         "k": "mtgHmeDd=20220101&sno=12&mtgMtrRegSno=0001"
       }
     ],
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "sna",
@@ -240,7 +240,7 @@
         "k": "mtgHmeDd=20231229&sno=6&mtgMtrRegSno=0018"
       }
     ],
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "neuro-exam",
@@ -270,7 +270,7 @@
       }
     ],
     "note": "두통·어지럼 MRI 급여에는 일반검사 시행·기록이 필요함",
-    "reviewed": false
+    "reviewed": true
   },
   {
     "id": "eeg",
@@ -304,6 +304,6 @@
       }
     ],
     "note": "일반 뇌파검사의 별도 급여 제한 고시는 이 자료에서 찾지 못함",
-    "reviewed": false
+    "reviewed": true
   }
 ]
