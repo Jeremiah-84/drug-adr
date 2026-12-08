@@ -35,8 +35,8 @@ export function Home() {
   const dateStr = now.toLocaleDateString(LOCALE[s.lang], { month: 'long', day: 'numeric', weekday: 'long' });
   const initial = (me.name || L(me.rel)).slice(0, 1);
   const lastScan = me.scans[0];
-  const story = storyOf(me).item, quiz = quizOf(me).item;
-  const qDone = s.quiz?.d === dayKey();
+  const story = storyOf(me, s.lang).item, quiz = quizOf(me, s.lang).item;
+  const qDone = s.quiz?.d === dayKey() && (!s.quiz.q || s.quiz.q === quiz.q);
   const quizState = !qDone ? '아직 풀지 않음' : s.quiz!.pick === quiz.a ? '정답' : '풀이 완료';
   const stamps = stampMonth(me);
   const z = s.sdk;

@@ -25,8 +25,9 @@ const KEYS = ['A', 'B', 'C', 'D'];
 
 export function Today() {
   const { s, me, set, L, F } = useApp();
-  const st = storyOf(me), story = st.item, quiz = quizOf(me).item;
-  const picked = s.quiz?.d === dayKey() ? s.quiz.pick : null, done = picked !== null;
+  const st = storyOf(me, s.lang), story = st.item, quiz = quizOf(me, s.lang).item;
+  // an answer counts for today's question only (the question list can be updated during the day)
+  const picked = s.quiz?.d === dayKey() && (!s.quiz.q || s.quiz.q === quiz.q) ? s.quiz.pick : null, done = picked !== null;
   const sm = stampMonth(me);
   const [vy, vm] = s.diaryYM, vsm = vy === sm.year && vm === sm.month - 1 ? sm : stampMonth(me, vy, vm);
   // Prescriptions with a last day, still running or finished within the last week.
@@ -58,7 +59,7 @@ export function Today() {
           {quiz.o.map((o, i) => {
             const right = done && i === quiz.a, wrong = done && i === picked && i !== quiz.a;
             return (
-              <button key={i} className="tap hov6" disabled={done} onClick={() => set({ quiz: { d: dayKey(), pick: i } })}
+              <button key={i} className="tap hov6" disabled={done} onClick={() => set({ quiz: { d: dayKey(), pick: i, q: quiz.q } })}
                 style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', border: `1px solid ${right ? 'var(--color-accent)' : 'var(--color-divider)'}`, borderRadius: 'var(--radius-md)', color: wrong ? 'var(--color-neutral-600)' : 'var(--color-text)', cursor: done ? 'default' : 'pointer' }}>
                 <span className="g" style={{ width: 16, fontSize: 16, fontWeight: 700, color: 'var(--color-accent)' }}>{KEYS[i]}</span>
                 <span style={{ flex: 1, fontSize: 14, textDecoration: wrong ? 'line-through' : 'none' }}>{L(o)}</span>

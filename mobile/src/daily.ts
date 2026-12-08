@@ -6,7 +6,7 @@ import { ingName } from './real';
 import type { Member } from './state';
 
 /** `ing` = Korean ingredient name, used to put a story about the person's own medicine first. */
-export interface Story { ing: string; en: string; title: string; lead: string; body: string; note: string }
+export interface Story { ing: string; en: string; title: string; lead: string; body: string; note?: string }
 export const STORIES: Story[] = [
   { ing: '메트포르민', en: 'DIABEX · METFORMIN', title: '라일락 꽃에서 온 당뇨약',
     lead: '다이아벡스의 성분 메트포르민은 중세 유럽에서 소변이 잦은 증상에 쓰던 약초 갈레가, 흔히 프렌치 라일락이라 불리는 식물에서 출발했습니다.',
@@ -16,7 +16,7 @@ export const STORIES: Story[] = [
     lead: '스타틴 계열의 시작은 1970년대 일본의 엔도 아키라 박사가 수천 종의 곰팡이를 하나씩 조사해 찾아낸 물질, 콤팩틴이었습니다.',
     body: '곰팡이가 경쟁 미생물을 막으려고 만드는 물질이 사람의 콜레스테롤 합성도 막는다는 발견이었습니다. 크레스토의 로수바스타틴은 그 계보를 이어 일본에서 개발된 약입니다.',
     note: '내가 먹는 약 · 1일 1회 취침 전' },
-  { ing: '로살탄', en: 'AMOSARTAN · LOSARTAN', title: '두 개의 열쇠를 한 알에',
+  { ing: '로사르탄', en: 'AMOSARTAN · LOSARTAN', title: '두 개의 열쇠를 한 알에',
     lead: '아모잘탄에는 혈관을 넓히는 암로디핀과 혈압을 올리는 호르몬의 길목을 막는 로살탄, 서로 다른 방식의 두 약이 함께 들어 있습니다.',
     body: '로살탄은 1995년 미국에서 승인된 첫 안지오텐신 수용체 차단제입니다. 두 성분을 한 알로 합친 아모잘탄은 국내 제약사가 만든 복합제로, 하루 한 번 복용으로 두 약을 함께 먹게 해 줍니다.',
     note: '내가 먹는 약 · 1일 1회 아침' },
@@ -41,13 +41,46 @@ export const QUIZZES: Quiz[] = [
 
 const dayNo = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
+/* More stories and quizzes (Korean) come from docs/data/daily.json, built by
+   pipeline/daily/build_daily.py. The app fetches it on start and keeps the last copy, so new
+   content shows up without an app update. Other languages keep the translated set above. */
+type DailyFile = { version: string; stories: Story[]; quizzes: Quiz[] };
+const DAILY_KEY = 'naeyak.daily';
+const valid = (j: unknown): j is DailyFile => {
+  const d = j as DailyFile;
+  return !!d && typeof d.version === 'string' && Array.isArray(d.stories) && d.stories.length > 0 && Array.isArray(d.quizzes) && d.quizzes.length > 0
+    && d.stories.every(x => x && typeof x.title === 'string' && typeof x.body === 'string' && typeof x.ing === 'string')
+    && d.quizzes.every(q => q && typeof q.q === 'string' && Array.isArray(q.o) && q.o.length >= 2 && Number.isInteger(q.a) && q.a >= 0 && q.a < q.o.length);
+};
+let remote: DailyFile | null = (() => {
+  try { const j = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null'); return valid(j) ? j : null; } catch { return null; }
+})();
+/** Fetch the latest daily.json. Resolves true when the content changed (the caller re-renders). */
+export async function loadDaily(): Promise<boolean> {
+  try {
+    const r = await fetch('../data/daily.json', { cache: 'no-cache' });
+    if (!r.ok) return false;
+    const j: unknown = await r.json();
+    if (!valid(j) || j.version === remote?.version) return false;
+    remote = j;
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(j)); } catch { /* storage full: keep it in memory */ }
+    return true;
+  } catch { return false; }
+}
+
+/** Today's item. With medicines saved, every other day is about one of the person's own
+ *  medicines; the days between go through the whole list so the page keeps changing. */
 function pickFor<T extends { ing: string }>(list: T[], me: Member, offset: number): { item: T; mine: boolean } {
   const names = me.meds.flatMap(m => m.ids.map(id => ingName(id, 'ko')));
-  const mine = list.filter(x => names.some(n => n.includes(x.ing)));
-  const pool = mine.length ? mine : list;
-  return { item: pool[(dayNo() + offset) % pool.length], mine: mine.length > 0 };
+  const isMine = (x: T) => names.some(n => n.includes(x.ing));
+  const mine = list.filter(isMine);
+  const day = dayNo() + offset;
+  const item = mine.length && day % 2 === 0 ? mine[Math.floor(day / 2) % mine.length] : list[day % list.length];
+  return { item, mine: isMine(item) };
 }
-export const storyOf = (me: Member, offset = 0) => pickFor(STORIES, me, offset);
-export const quizOf = (me: Member, offset = 0) => pickFor(QUIZZES, me, offset);
+const storiesFor = (lang: string) => (lang === 'ko' && remote ? remote.stories : STORIES);
+const quizzesFor = (lang: string) => (lang === 'ko' && remote ? remote.quizzes : QUIZZES);
+export const storyOf = (me: Member, lang = 'ko', offset = 0) => pickFor(storiesFor(lang), me, offset);
+export const quizOf = (me: Member, lang = 'ko', offset = 0) => pickFor(quizzesFor(lang), me, offset);
 /** Page number shown on the daily page: day of the year. */
 export const pageNo = () => { const d = new Date(); return Math.floor((d.getTime() - new Date(d.getFullYear(), 0, 0).getTime()) / 86400000); };

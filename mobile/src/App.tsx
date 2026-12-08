@@ -18,6 +18,7 @@ import { Puzzle } from './screens/Puzzle';
 import { Crossword } from './screens/Crossword';
 import { fmtMin } from './derive';
 import { Diag } from './Diag';
+import { loadDaily } from './daily';
 
 const SCREENS: Partial<Record<Screen, () => ReactNode>> = {
   onboarding: Onboarding, today: Today, puzzle: Puzzle, xword: Crossword,
@@ -46,6 +47,9 @@ function Shell() {
   useLayoutEffect(() => {
     document.documentElement.style.setProperty('--ms-sans', SERIF[s.lang]);
   }, [s.lang]);
+
+  // Newer daily stories and quizzes (docs/data/daily.json); redraw if they changed.
+  useEffect(() => { loadDaily().then(changed => { if (changed) set({}); }); }, [set]);
 
   // The app keeps its own scroll positions; the browser must not restore any on back/forward.
   useEffect(() => { try { history.scrollRestoration = 'manual'; } catch { /* ignore */ } }, []);
