@@ -1,6 +1,7 @@
 import { slotViews } from '../derive';
 import type { SlotKey } from '../data';
 import { useApp } from '../state';
+import { IS_NATIVE, nativeAskNotify } from '../native';
 import { Back, Chip, Heading, Sheet, Toggle } from '../ui';
 import { ChevronDown, ChevronUp } from '../icons';
 
@@ -37,7 +38,7 @@ export function Schedule() {
                   <div className="serif" style={{ fontSize: 14.5, fontWeight: 600 }}>{L(x.label)}</div>
                   <div style={{ fontSize: 12, color: c, fontStyle: 'italic' }}>{status}</div>
                 </div>
-                <Toggle on={x.remind} label={L(x.label)} onClick={() => { if (!x.remind && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission(); set(st => ({ remind: { ...st.remind, [x.k]: !st.remind[x.k] } })); }} />
+                <Toggle on={x.remind} label={L(x.label)} onClick={() => { if (!x.remind) { if (IS_NATIVE) void nativeAskNotify(); else if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } set(st => ({ remind: { ...st.remind, [x.k]: !st.remind[x.k] } })); }} />
               </div>
               {has && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

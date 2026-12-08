@@ -2,8 +2,9 @@
 // Everything runs on this device. Photos are read here and never uploaded.
 import { ALIAS_EN, ALIAS_KO, PROB_EN } from './probs';
 import type { Level } from './data';
+import { SITE } from './native';
 
-const DATA = '../data/';
+const DATA = SITE + 'data/';
 const VENDOR = '../vendor/';
 
 export type IndexDrug = { id: string; ko: string; en: string; brand?: string; seq?: string; form?: string[]; p?: string[] };

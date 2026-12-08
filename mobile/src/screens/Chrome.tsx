@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import type { Screen } from '../config';
+import { SITE } from '../native';
 import { useApp, type ScanMode } from '../state';
 import { BookOpen, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
 import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr } from '../real';
@@ -373,7 +374,7 @@ export function AdSlot() {
   return (
     <div style={{ display: ok ? 'block' : 'none' }}>
       <div className="muted" style={{ fontSize: 10.5, fontStyle: 'italic', margin: '0 0 4px' }}>{L('광고')}</div>
-      <iframe key={theme} src={"../ad.html?theme=" + theme} title={L('광고')} onLoad={() => setOk(true)}
+      <iframe key={theme} src={SITE + "ad.html?theme=" + theme} title={L('광고')} onLoad={() => setOk(true)}
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-same-origin" referrerPolicy="no-referrer"
         style={{ width: '100%', height: 80, border: '1px solid var(--color-divider)', borderRadius: 'var(--radius-md)', background: 'var(--color-neutral-100)' }} />
     </div>

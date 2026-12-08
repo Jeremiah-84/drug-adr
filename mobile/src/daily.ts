@@ -3,6 +3,7 @@
 // NOTE: story texts were written in the design tool and still need a source check before wide release;
 // quiz explanations cite the MFDS package insert sections they come from.
 import { ingName } from './real';
+import { SITE } from './native';
 import type { Member } from './state';
 
 /** `ing` = Korean ingredient name, used to put a story about the person's own medicine first. */
@@ -58,7 +59,7 @@ let remote: DailyFile | null = (() => {
 /** Fetch the latest daily.json. Resolves true when the content changed (the caller re-renders). */
 export async function loadDaily(): Promise<boolean> {
   try {
-    const r = await fetch('../data/daily.json', { cache: 'no-cache' });
+    const r = await fetch(SITE + 'data/daily.json', { cache: 'no-cache' });
     if (!r.ok) return false;
     const j: unknown = await r.json();
     if (!valid(j) || j.version === remote?.version) return false;

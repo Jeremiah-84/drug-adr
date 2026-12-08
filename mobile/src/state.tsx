@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { IS_NATIVE, nativeBars, nativeSchedule, nativeTest } from './native';
 import { SLOT_KEYS, SLOT_TIME, type BpEntry, type GluEntry, type SlotKey } from './data';
 import { format, translate, uiStrings, type Lang, type UiStrings } from './i18n';
 import { config, type Screen } from './config';
@@ -237,6 +238,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const apply = () => {
       const dark = s.theme === 'dark' || (s.theme === 'auto' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      nativeBars(dark);
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151413' : '#f6f4f0');
     };
     apply();
@@ -283,6 +285,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const go = useCallback((sc: Screen) => set(st => ({ stack: [...st.stack, sc] })), [set]);
   const tab = useCallback((sc: Screen) => set({ stack: [sc] }), [set]);
   const back = useCallback(() => set(st => ({ stack: st.stack.length > 1 ? st.stack.slice(0, -1) : ['home'] })), [set]);
+  // Android back button (the app's MainActivity asks here first): step back a screen, and only
+  // leave the app from the home screen.
+  useEffect(() => {
+    if (!IS_NATIVE) return;
+    (window as unknown as { __naeyakBack?: () => boolean }).__naeyakBack = () => {
+      const st = stateRef.current.stack;
+      if (st.length <= 1 && (st[0] === 'home' || st[0] === 'onboarding')) return false;
+      back(); return true;
+    };
+  }, [back]);
 
   const flash = useCallback((msg: string) => {
     clearTimeout(timers.current.toast);
@@ -329,6 +341,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     // Dose reminders while the app is open (web apps cannot ring once fully closed).
   useEffect(() => {
+    if (IS_NATIVE) return; // the Android app hands reminders to the system alarm service (below)
     const fired = new Set<string>();
     const id = window.setInterval(() => {
       const st = stateRef.current, m = st.members[st.member];
@@ -345,6 +358,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, 20000);
     return () => clearInterval(id);
   }, []);
+
+  // Android app: keep the next two weeks of reminders scheduled with the system, so they ring
+  // even when the app is closed. Rebuilt whenever anything they depend on changes.
+  useEffect(() => {
+    if (!IS_NATIVE) return;
+    const m = s.members[s.member], lang = s.lang;
+    void nativeSchedule({
+      times: s.times, remind: s.remind,
+      medsFor: (day, k) => medsOn(m.meds, day).filter(x => x.slots.includes(k)).map(x => x.name),
+      taken: (day, k) => (m.taken[day] || []).includes(k),
+      title: time => translate(lang, '복용할 시간이에요') + ' · ' + time,
+    });
+  }, [s.times, s.remind, s.member, s.members, s.lang]);
 
   const takeSlot = useCallback((k: SlotKey) => {
     edit(m => { const d = dayKey(), cur = m.taken[d] || []; return cur.includes(k) ? {} : { taken: { ...m.taken, [d]: [...cur, k] } }; });
@@ -391,6 +417,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
  *  ("Illegal constructor"), so it goes through the service worker; the constructor is only a
  *  fallback for desktop browsers without one. Resolves false if nothing could be shown. */
 export async function showNote(title: string, body: string, tag?: string): Promise<boolean> {
+  if (IS_NATIVE) return nativeTest(title, body);
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   const opts: NotificationOptions = { body, icon: './icon-192.png', badge: './icon-192.png', tag };
   try {
