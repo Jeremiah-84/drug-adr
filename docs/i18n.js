@@ -2,7 +2,7 @@
 window.I18N={
 ko:{
   title:'메디스캔 프로',sub:'처방창을 띄운 상태에서 "지금 보고 있는 화면에서 약 찾기"를 누르면 화면의 약을 읽어 추가합니다.',
-  lang:'English',drugs:'복용 중인 약',drugq:'성분명·제품명 (예: 아모잘탄, 리리카, 프레가발린)',scan:'지금 보고 있는 화면에서 약 찾기',
+  navDrug:'💊 약 부작용',navCrit:'🧾 검사 급여기준',lang:'English',drugs:'복용 중인 약',drugq:'성분명·제품명 (예: 아모잘탄, 리리카, 프레가발린)',scan:'지금 보고 있는 화면에서 약 찾기',
   formsHint:'화면·붙여넣기에서 찾을 약:',fOral:'먹는 약',fInj:'주사',fTop:'외용(바르는·붙이는·눈약 등)',
   pasteSum:'처방 목록 붙여넣기',pastePh:'처방창 약 목록을 복사해서 붙여넣으면, 아는 약을 자동으로 찾아 추가합니다.',pasteGo:'약 찾아서 추가',
   clearAll:'새 환자 (모두 지우기)',prob:'새로 생긴 문제',probq:'직접 입력 (예: eGFR 감소, 간수치, 다리 부음, 졸려요)',plist:'목록에서 고르기',
@@ -51,7 +51,7 @@ ko:{
 },
 en:{
   title:'MediScan Pro',sub:'With the prescription screen open, press "Find drugs on this screen" to read the drugs shown and add them.',
-  lang:'한국어',drugs:'Current medications',drugq:'Ingredient or product name (e.g. amlodipine, pregabalin)',scan:'Find drugs on this screen',
+  navDrug:'💊 Side effects',navCrit:'🧾 Test coverage (KR)',lang:'한국어',drugs:'Current medications',drugq:'Ingredient or product name (e.g. amlodipine, pregabalin)',scan:'Find drugs on this screen',
   formsHint:'Look for these forms on screen/paste:',fOral:'Oral',fInj:'Injection',fTop:'Topical (creams, patches, eye drops, etc.)',
   pasteSum:'Paste a prescription list',pastePh:'Copy and paste the prescription list here to find known drugs automatically.',pasteGo:'Find and add',
   clearAll:'New patient (clear all)',prob:'New problem',probq:'Type a problem (e.g. eGFR decline, liver enzymes, leg swelling, drowsy)',plist:'Choose from list',

@@ -4,6 +4,7 @@ const IS_EXT=!!(window.chrome&&chrome.runtime&&chrome.runtime.id);
 /* 미국판(영문, FDA 라벨): config.js 의 edition:'us'. 자료 폴더·이름·출처 링크가 다르고 한국 자료 기능(상호작용·알약·바코드·광고)은 끔 */
 const US=CFG.edition==='us';
 if(US&&window.I18N_US)Object.assign(I18N.en,I18N_US);
+if(US){const n=document.getElementById('mainNav');if(n)n.hidden=true}  // 검사 급여기준은 한국판 전용
 let BASE='data/', CACHE=null;
 async function getJSON(path){
   const url=BASE+path;
