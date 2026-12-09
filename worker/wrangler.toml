@@ -1,0 +1,24 @@
+# 메디스캔 프로 급여체크 AI 판정 서버 (Cloudflare Worker). 배포 방법은 README.md
+name = "mediscan-coverage-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+CRITERIA_URL = "https://jeremiah-84.github.io/drug-adr/data/criteria.json"
+ALLOWED_ORIGINS = "https://jeremiah-84.github.io"
+DAILY_LIMIT = "30"     # 한 인터넷 주소(IP)당 하루 횟수 (서버 키 사용 시)
+DAILY_TOTAL = "300"    # 전체 하루 횟수 (서버 키 사용 시) — 대략 하루 최대 1만5천 원
+
+# 분당 횟수 제한: 한 IP당 1분에 6회
+[[ratelimits]]
+name = "RL"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 6
+  period = 60
+
+# 하루 횟수 세기용 저장소. README의 "KV 만들기" 뒤에 나온 id로 바꾸고 # 를 지우세요.
+# [[kv_namespaces]]
+# binding = "KV"
+# id = "여기에-KV-id"

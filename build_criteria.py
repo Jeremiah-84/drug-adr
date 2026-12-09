@@ -6,6 +6,8 @@ import json, os, re, shutil, zipfile
 NAME = "메디스캔 프로 급여체크"   # 「메디스캔」 단독은 남의 등록상표 → 항상 「메디스캔 프로」 조합
 NAME_EN = "MediScan Pro Coverage"
 REMOTE = "https://jeremiah-84.github.io/drug-adr/"
+# AI 삭감 위험 판정 중계 서버(worker/). 비워 두면 AI 판정 칸이 숨겨짐. 키는 여기 넣지 않음(서버 비밀값)
+AI_URL = os.environ.get("CRIT_AI_URL", "")
 
 root = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(root, "criteria")
@@ -19,7 +21,7 @@ open(os.path.join(dist, "page.html"), "w", encoding="utf-8").write(page)
 shutil.copy(os.path.join(src, "criteria.js"), dist)
 os.makedirs(os.path.join(dist, "data"))
 shutil.copy(os.path.join(root, "docs", "data", "criteria.json"), os.path.join(dist, "data"))
-open(os.path.join(dist, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "ext", "remote": REMOTE}) + ";\n")
+open(os.path.join(dist, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "ext", "remote": REMOTE, "ai": AI_URL}) + ";\n")
 msgs = {
     "ko": {"extName": f"{NAME} - 검사 급여기준 검색", "extShortName": NAME,
            "extDesc": "검사의 건강보험 급여기준을 바로 찾습니다. 심평원 보험인정기준(고시·심사지침) 원문을 고시 번호와 함께 보여 줍니다.",
@@ -47,7 +49,7 @@ web = os.path.join(root, "docs", "criteria")
 os.makedirs(web, exist_ok=True)
 open(os.path.join(web, "index.html"), "w", encoding="utf-8").write(page)
 shutil.copy(os.path.join(src, "criteria.js"), web)
-open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/"}) + ";\n")
+open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/", "ai": AI_URL}) + ";\n")
 # 예전 주소(docs/criteria.html)로 들어와도 새 페이지로
 open(os.path.join(root, "docs", "criteria.html"), "w", encoding="utf-8").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=criteria/"><link rel="canonical" href="criteria/"><a href="criteria/">검사 급여기준 검색으로 이동</a>\n')
 print("만듦:", dist, z, web)

@@ -3,3 +3,6 @@ dist/
 __pycache__/
 .cache-us/
 native-www/
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
