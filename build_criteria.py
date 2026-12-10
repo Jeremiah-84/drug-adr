@@ -21,10 +21,18 @@ open(os.path.join(dist, "page.html"), "w", encoding="utf-8").write(page)
 shutil.copy(os.path.join(src, "criteria.js"), dist)
 os.makedirs(os.path.join(dist, "data"))
 shutil.copy(os.path.join(root, "docs", "data", "criteria.json"), os.path.join(dist, "data"))
+# 기록지 캡처 글자 인식(OCR): 메디스캔 프로 확장과 같은 방식으로 패키지 안에 담음 (MV3 원격 코드 금지, 엣지는 .gz 거부)
+import gzip
+shutil.copytree(os.path.join(root, "docs", "vendor", "ocr"), os.path.join(dist, "vendor", "ocr"), ignore=shutil.ignore_patterns("tesseract-core-lstm.wasm.js", "*.gz"))
+for g in ("kor", "eng"):
+    with gzip.open(os.path.join(root, "docs", "vendor", "ocr", g + ".traineddata.gz")) as fi, open(os.path.join(dist, "vendor", "ocr", g + ".traineddata"), "wb") as fo: shutil.copyfileobj(fi, fo)
+for f in ("tesseract.min.js", "worker.min.js"):
+    p = os.path.join(dist, "vendor", "ocr", f); t = open(p, encoding="utf-8").read(); t2 = t.replace("https://cdn.jsdelivr.net/npm/", "./")
+    assert t2 != t, f; open(p, "w", encoding="utf-8").write(t2)
 open(os.path.join(dist, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "ext", "remote": REMOTE, "ai": AI_URL}) + ";\n")
 msgs = {
     "ko": {"extName": f"{NAME} - 검사 급여기준 검색", "extShortName": NAME,
-           "extDesc": "검사의 건강보험 급여기준을 바로 찾습니다. 심평원 보험인정기준(고시·심사지침) 원문을 고시 번호와 함께 보여 줍니다.",
+           "extDesc": "검사·약제(먹는 약·주사·외용)의 건강보험 급여기준을 바로 찾습니다. 심평원 보험인정기준 원문과 참고용 AI 삭감 위험 판정.",
            "actionTitle": f"{NAME} 열기", "cmdOpen": "옆 패널 열기"},
     "en": {"extName": f"{NAME_EN} - Korean test coverage criteria", "extShortName": NAME_EN,
            "extDesc": "Search Korean national health insurance coverage criteria for medical tests (HIRA official notices), with notice numbers and source links.",
@@ -38,6 +46,9 @@ for base, _, files in os.walk(dist):   # 스토어 심사: 원격 스크립트 �
         if f.endswith((".js", ".html")):
             t = open(os.path.join(base, f), encoding="utf-8").read()
             assert not re.findall(r"<script[^>]+src=[\"']https?:", t), f
+            bad = [m for m in re.findall(r"https?://[^\s\"'`)]+", t) if re.search(r"cdn|unpkg|\.m?js\b|\.wasm\b", m)]
+            assert not bad, (f, bad[:3])
+assert not [f for _, _, fs in os.walk(dist) for f in fs if f.endswith(".gz")], "엣지 스토어: .gz 파일 금지"
 z = os.path.join(root, "dist", "criteria-extension-store.zip")   # manifest.json 이 zip 맨 위에 오도록 폴더 안 내용만 담음
 with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
     for base, _, files in os.walk(dist):
@@ -49,7 +60,7 @@ web = os.path.join(root, "docs", "criteria")
 os.makedirs(web, exist_ok=True)
 open(os.path.join(web, "index.html"), "w", encoding="utf-8").write(page)
 shutil.copy(os.path.join(src, "criteria.js"), web)
-open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/", "ai": AI_URL}) + ";\n")
+open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/", "vendor": "../vendor/", "ai": AI_URL}) + ";\n")
 # 예전 주소(docs/criteria.html)로 들어와도 새 페이지로
 open(os.path.join(root, "docs", "criteria.html"), "w", encoding="utf-8").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=criteria/"><link rel="canonical" href="criteria/"><a href="criteria/">검사 급여기준 검색으로 이동</a>\n')
 print("만듦:", dist, z, web)

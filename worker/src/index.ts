@@ -1,6 +1,6 @@
 /* 메디스캔 프로 급여체크 — AI 삭감 위험 판정 중계 서버 (Cloudflare Worker)
    - API 키는 Worker 비밀값(ANTHROPIC_API_KEY)에만 둠. 저장소·웹 페이지에는 없음.
-   - 브라우저는 기준 key와 환자 상태만 보냄. 기준 원문은 서버가 공개 자료(criteria.json)에서 직접 꺼냄
+   - 브라우저는 기준 key와 환자 상태만 보냄. 기준 원문은 서버가 공개 자료(data/crit/*.json)에서 직접 꺼냄
      → 이 서버를 아무 질문이나 하는 AI 창구로 쓸 수 없음.
    - 요청 내용(환자 상태)은 기록하지 않음. */
 import Anthropic from "@anthropic-ai/sdk";
@@ -9,7 +9,7 @@ import { MODEL, SYSTEM, FIELDS, Verdict, buildUser, checkQuotes, findPII, type C
 
 export interface Env {
   ANTHROPIC_API_KEY?: string;
-  CRITERIA_URL: string;          // 공개 기준 자료 주소
+  CRITERIA_BASE: string;         // 공개 기준 자료 폴더 주소 (끝에 /)
   ALLOWED_ORIGINS: string;       // 쉼표로 구분. chrome-extension:// 은 항상 허용
   DAILY_LIMIT?: string;          // IP당 하루 횟수 (내 키 사용 시)
   DAILY_TOTAL?: string;          // 전체 하루 횟수 (내 키 사용 시)
@@ -19,15 +19,24 @@ export interface Env {
 }
 
 const MAX_KEYS = 5;
-let CRIT: { at: number; map: Map<string, Crit> } | null = null;
+const SHARDS = new Map<string, { at: number; m: Record<string, Omit<Crit, "k">> }>();
 
-async function criteria(env: Env): Promise<Map<string, Crit>> {
-  if (CRIT && Date.now() - CRIT.at < 6 * 3600e3) return CRIT.map;
-  const r = await fetch(env.CRITERIA_URL, { cf: { cacheTtl: 3600, cacheEverything: true } } as RequestInit);
-  if (!r.ok) throw new Error("criteria " + r.status);
-  const d = await r.json() as { items: Crit[] };
-  CRIT = { at: Date.now(), map: new Map(d.items.map(it => [it.k, it])) };
-  return CRIT.map;
+/* 기준 원문은 공개 자료의 작은 조각(data/crit/<게시 연월>.json)에서 꺼냄. 무료 요금제 CPU 시간 안에 들도록 큰 파일은 안 읽음 */
+async function lookup(env: Env, keys: string[]): Promise<Crit[]> {
+  const out: Crit[] = [];
+  for (const ym of [...new Set(keys.map(k => k.slice(0, 6)))]) {
+    if (!/^\d{6}$/.test(ym)) continue;
+    let sh = SHARDS.get(ym);
+    if (!sh || Date.now() - sh.at > 6 * 3600e3) {
+      const r = await fetch(`${env.CRITERIA_BASE}crit/${ym}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } } as RequestInit);
+      if (r.status === 404) continue;
+      if (!r.ok) throw new Error("criteria " + r.status);
+      sh = { at: Date.now(), m: await r.json() };
+      SHARDS.set(ym, sh);
+    }
+    for (const k of keys) if (k.startsWith(ym) && sh.m[k]) out.push({ k, ...sh.m[k] } as Crit);
+  }
+  return keys.map(k => out.find(c => c.k === k)).filter((c): c is Crit => !!c);
 }
 
 function cors(origin: string, env: Env): Record<string, string> | null {
@@ -75,7 +84,7 @@ export default {
 
     let body: { keys?: unknown; patient?: Patient };
     try {
-      if (+(req.headers.get("content-length") || 0) > 20000) throw 0;
+      if (+(req.headers.get("content-length") || 0) > 40000) throw 0;
       body = await req.json();
     } catch { return json({ error: "요청 형식이 잘못됐습니다." }, 400, h); }
 
@@ -86,7 +95,7 @@ export default {
       const v = (body.patient as Record<string, unknown> | undefined)?.[k];
       if (typeof v === "string") p[k] = v.slice(0, max);
     }
-    if (!(p.dx || p.sx || p.results || p.prior)) return json({ error: "상병명이나 증상 등 환자 상태를 하나 이상 적어 주세요." }, 400, h);
+    if (!(p.dx || p.sx || p.results || p.prior || p.note)) return json({ error: "상병명이나 증상 등 환자 상태를 하나 이상 적어 주세요." }, 400, h);
     const pii = findPII(FIELDS.map(([k]) => p[k] || "").join("\n"));
     if (pii) return json({ error: `개인정보(${pii})가 들어 있는 것 같아 보내지 않았습니다. 지우고 다시 시도하세요.` }, 400, h);
 
@@ -94,9 +103,8 @@ export default {
     const ip = req.headers.get("CF-Connecting-IP") || "?";
     if (env.RL && !(await env.RL.limit({ key: ip })).success) return json({ error: "너무 자주 눌렀습니다. 1분 뒤 다시 해 주세요." }, 429, h);
 
-    let map: Map<string, Crit>;
-    try { map = await criteria(env); } catch { return json({ error: "기준 자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요." }, 502, h); }
-    const crits = keys.map(k => map.get(k)).filter((c): c is Crit => !!c);
+    let crits: Crit[];
+    try { crits = await lookup(env, keys); } catch { return json({ error: "기준 자료를 불러오지 못했습니다. 잠시 뒤 다시 해 주세요." }, 502, h); }
     if (!crits.length) return json({ error: "고른 기준을 찾지 못했습니다. 페이지를 새로 고쳐 주세요." }, 400, h);
 
     if (env.MOCK === "1") {

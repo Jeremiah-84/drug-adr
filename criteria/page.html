@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{NAME}} - 검사 급여기준 검색</title>
+<title>{{NAME}} - 검사·약제 급여기준 검색</title>
 <style>
 :root{
   --bg:#f5f6f4; --paper:#ffffff; --ink:#1d2622; --muted:#5d6a64; --line:#d9dfdb;
@@ -16,12 +16,13 @@
   --bg:#121715; --paper:#1a211e; --ink:#e6ece9; --muted:#9aa8a1; --line:#2f3a35;
   --accent:#5fc0a2; --accent-soft:#1f3a31; --hi:#f08a7e; --hi-soft:#3d221f; --mid:#e7b45a; --mid-soft:#3a2f17;
   --lo:#8db7e3; --lo-soft:#1d2c3c; color-scheme:dark}}
+html{font-size:18px}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.6;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 32px}
 .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 header h1{font-family:var(--f-head);font-size:1.2rem;margin:0}
-header p{margin:4px 0 0;color:var(--muted);font-size:.78rem;line-height:1.5}
+header p{margin:4px 0 0;color:var(--muted);font-size:.86rem;line-height:1.5}
 .brand-en{font-size:.75rem;font-weight:500;color:var(--muted)}
 .nav{display:flex;gap:6px;margin-top:8px}
 .nav a{font-size:.85rem;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--muted);text-decoration:none}
@@ -30,9 +31,10 @@ header p{margin:4px 0 0;color:var(--muted);font-size:.78rem;line-height:1.5}
 input[type=search]{width:100%;font:inherit;font-size:1rem;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input[type=search]:focus{outline:2px solid var(--accent);outline-offset:1px}
 .row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-.hint{font-size:.8rem;color:var(--muted)}
+.hint{font-size:.86rem;color:var(--muted)}
 .qs{font:inherit;font-size:.82rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .qs:hover{border-color:var(--accent)}
+label.opt select{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 label.opt{font-size:.82rem;display:inline-flex;gap:5px;align-items:center;cursor:pointer}
 .sum{border:1.5px solid var(--accent);border-radius:10px;padding:12px 14px;background:var(--paper);display:flex;flex-direction:column;gap:8px}
 .sum h2{font-family:var(--f-head);font-size:1.02rem;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -44,20 +46,21 @@ label.opt{font-size:.82rem;display:inline-flex;gap:5px;align-items:center;cursor
 .badge{font-family:var(--f-head);font-weight:600;font-size:.72rem;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .b-g{background:var(--accent-soft);color:var(--accent)} .b-s{background:var(--lo-soft);color:var(--lo)} .b-h{background:var(--mid-soft);color:var(--mid)}
 .b-del{background:var(--hi-soft);color:var(--hi)} .b-old{background:var(--bg);color:var(--muted);border:1px dashed var(--line)}
-.b-rev{background:var(--mid-soft);color:var(--mid)}
+.b-rev{background:var(--mid-soft);color:var(--mid)} .b-dr{background:#efe6fb;color:#6a3fb0}
+@media (prefers-color-scheme: dark){.b-dr{background:#2e2540;color:#c6a8f5}}
 .items{display:flex;flex-direction:column;gap:8px}
 .item{border:1px solid var(--line);border-radius:8px;background:var(--paper);min-width:0}
 .item summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
 .item summary::-webkit-details-marker{display:none}
 .item .t{font-weight:700;font-size:.93rem;overflow-wrap:anywhere}
-.item .m{font-size:.76rem;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.item .snip{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.item .m{font-size:.82rem;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.item .snip{font-size:.86rem;color:var(--muted);overflow-wrap:anywhere}
 .item[open] .snip{display:none}
-.body{padding:0 12px 12px;font-size:.86rem;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px}
+.body{padding:0 12px 12px;font-size:.93rem;white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px}
 .body a{color:var(--accent)}
 mark{background:var(--mid-soft);color:inherit;padding:0 1px;border-radius:3px}
 .more{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:7px;border:1px solid var(--accent);background:none;color:var(--accent);cursor:pointer;align-self:center}
-footer{font-size:.7rem;color:var(--muted);line-height:1.55}
+footer{font-size:.8rem;color:var(--muted);line-height:1.55}
 footer a{color:var(--accent)}
 .qbox summary{list-style:none;cursor:pointer;font-size:.82rem;color:var(--accent);display:inline-flex;gap:4px;align-items:center;user-select:none}
 .qbox summary::-webkit-details-marker{display:none}
@@ -94,7 +97,11 @@ footer a{color:var(--accent)}
 .verdict .src{font-size:.75rem;color:var(--muted)} .verdict .src a{color:var(--accent)}
 .verdict .note{background:var(--paper);border:1px dashed var(--line);border-radius:7px;padding:8px 10px;font-size:.88rem;white-space:pre-wrap}
 .b-ok{background:var(--accent-soft);color:var(--accent)} .b-no{background:var(--hi-soft);color:var(--hi)}
-.disc{font-size:.74rem;color:var(--muted);line-height:1.5}
+.note-in>summary{cursor:pointer;font-weight:700;font-size:.9rem;color:var(--accent)}
+.capz{border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:.84rem;color:var(--muted);cursor:pointer;background:var(--bg)}
+.capz:focus,.capz.drag{border-color:var(--accent);outline:none;color:var(--ink)}
+#pNote{min-height:110px}
+.disc{font-size:.82rem;color:var(--muted);line-height:1.5}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -102,14 +109,14 @@ footer a{color:var(--accent)}
 <div class="wrap">
 <header>
   <h1>{{NAME}} <small class="brand-en">{{NAME_EN}}</small></h1>
-  <p>검사 이름·코드·상황을 자유롭게 입력하세요. 심평원 「보험인정기준」의 고시·심사지침 원문을 이 컴퓨터 안에서 바로 찾습니다.</p>
+  <p>검사 이름·코드·약 이름(성분명·제품명)을 자유롭게 입력하세요. 심평원 「보험인정기준」의 고시·심사지침 원문을 이 컴퓨터 안에서 바로 찾습니다.</p>
 </header>
 
 <section class="card">
-  <input id="q" type="search" placeholder="예: 두통 MRI, 신경전도, 수면다원, 나629, 비타민D" autocomplete="off" aria-label="검사 급여기준 검색" autofocus>
+  <input id="q" type="search" placeholder="예: 두통 MRI, 신경전도, 나629, 로수바스타틴, 크레스토, 보톡스" autocomplete="off" aria-label="검사 급여기준 검색" autofocus>
   <details class="qbox"><summary>자주 찾는 검사</summary><div class="row" id="quick"></div></details>
   <div class="row">
-    <label class="opt"><input type="checkbox" id="onlyTest" checked> 검사 관련만</label>
+    <label class="opt">찾을 범위 <select id="scope"><option value="tm" selected>검사 + 약제</option><option value="t">검사만</option><option value="m">약제만 (먹는 약·주사·외용)</option><option value="all">전체 (수술·처치 포함)</option></select></label>
     <label class="opt"><input type="checkbox" id="showOld"> 이전 판·삭제된 기준도 보기</label>
   </div>
   <div class="hint" id="msg">자료 불러오는 중…</div>
@@ -120,7 +127,14 @@ footer a{color:var(--accent)}
   <div class="aibody">
     <div class="hint" id="aiSelHint">판정에 쓸 기준 (최대 5개): 아래 검색 결과를 펼쳐 「AI 판정에 쓰기」를 누르세요. 고르지 않으면 검색 결과 위쪽 3건을 씁니다.</div>
     <ul id="aiSel"></ul>
-    <label class="f">하려는 검사<input id="pTest" maxlength="200" placeholder="예: 뇌 MRI, 신경전도검사"></label>
+    <details class="note-in" id="noteBox" open><summary>진료 기록지로 넣기 <span class="hint">(붙여넣기 · 캡처 그림)</span></summary>
+      <div class="aibody">
+        <div class="capz" id="noteCap" tabindex="0" role="button" aria-label="기록지 캡처 붙여넣기">📋 기록지 <b>캡처 그림</b>을 여기를 누른 뒤 <b>Ctrl+V</b>로 붙여넣거나 끌어다 놓으세요. 글자는 이 컴퓨터 안에서 읽습니다. <button class="ghost" type="button" id="noteFile">📁 파일</button><input type="file" id="noteFileIn" accept="image/*" hidden></div>
+        <textarea id="pNote" maxlength="4000" placeholder="또는 EMR 기록지 글을 복사해 여기에 붙여넣으세요 (주호소, 현병력, 진찰 소견, 검사 결과, 진단명 등)."></textarea>
+        <div class="hint" id="noteMsg">붙여넣으면 이름·주민번호·등록번호·연락처를 자동으로 [가림] 처리합니다. 보내기 전에 남은 개인정보가 없는지 꼭 확인하세요.</div>
+      </div>
+    </details>
+    <label class="f">하려는 검사 · 처방<input id="pTest" maxlength="200" placeholder="예: 뇌 MRI, 신경전도검사, 로수바스타틴 20mg"></label>
     <label class="f">상병명 · 상병코드<input id="pDx" maxlength="400" placeholder="예: R51 두통, G43.9 편두통"></label>
     <label class="f">증상 · 진찰 소견<textarea id="pSx" maxlength="1200" placeholder="예: 3주 전부터 새로 생긴 두통, 아침에 심하고 구토 동반. 신경학적 검사 정상."></textarea></label>
     <label class="f">같은·비슷한 검사를 이전에 한 적<input id="pPrior" maxlength="400" placeholder="예: 2026년 5월 뇌 MRI 정상 (다른 병원), 없음"></label>
@@ -131,7 +145,7 @@ footer a{color:var(--accent)}
       <label class="f">성별<select id="pSex"><option value="">-</option><option>남</option><option>여</option></select></label>
     </div>
     <label class="f">기타<input id="pExtra" maxlength="800" placeholder="예: 임신 중, 산정특례, 진정 필요"></label>
-    <div class="warn">이름 · 주민번호 · 등록번호 · 연락처 · 주소는 적지 마세요. 그런 내용이 보이면 보내지 않습니다.</div>
+    <div class="warn">이름 · 주민번호 · 등록번호 · 연락처 · 주소는 적지 마세요. 기록지를 넣었다면 [가림] 처리가 됐는지 확인하세요. 개인정보가 보이면 보내지 않습니다.</div>
     <div class="row"><button class="go" id="aiGo" type="button">삭감 위험 판정하기</button><button class="ghost" id="aiClear" type="button">새 환자 (입력 지우기)</button></div>
     <div id="aiOut" aria-live="polite"></div>
     <details class="qbox"><summary>설정: 본인 API 키 (선택)</summary>

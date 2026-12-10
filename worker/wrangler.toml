@@ -5,7 +5,7 @@ compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-CRITERIA_URL = "https://jeremiah-84.github.io/drug-adr/data/criteria.json"
+CRITERIA_BASE = "https://jeremiah-84.github.io/drug-adr/data/"
 ALLOWED_ORIGINS = "https://jeremiah-84.github.io"
 DAILY_LIMIT = "30"     # 한 인터넷 주소(IP)당 하루 횟수 (서버 키 사용 시)
 DAILY_TOTAL = "300"    # 전체 하루 횟수 (서버 키 사용 시) — 대략 하루 최대 1만5천 원

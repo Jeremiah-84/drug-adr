@@ -12,7 +12,7 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 BASE = "https://www.hira.or.kr/rc/insu/insuadtcrtr/"
 # 심평원 화면의 탭 번호 → 이 자료의 분류 글자 (g 고시, s 심사지침, h 행정해석)
 TABS = {"01": "g", "09": "s", "02": "h"}
-SKIP_CAT = ("약제", "치료재료", "요양병원")   # 검사와 상관없는 분류
+SKIP_CAT = ("치료재료", "요양병원")   # 검사·약 처방과 상관없는 분류 (약제는 2026-12-10부터 포함: 먹는 약·주사제·외용제 모두)
 
 
 def _open(req, tries=5):
@@ -115,6 +115,41 @@ def ntitle(t):
     return re.sub(r"(의|에대한|에관한)?(급여|인정|산정)?(기준|방법|여부)$", "", t)
 
 
+def write_shards(items, out):
+    """AI 판정 서버(worker/)가 기준 원문을 꺼내 쓰는 작은 조각 파일: data/crit/<게시 연월>.json (key 앞 6자리).
+    서버가 큰 criteria.json 전체를 읽지 않아도 되게 함 (Cloudflare 무료 요금제 CPU 시간 제한)"""
+    import shutil
+    d = os.path.join(out, "crit"); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    by = {}
+    for it in items: by.setdefault(it["k"][:6], {})[it["k"]] = {f: it[f] for f in ("g", "t", "b", "d", "x") if f in it}
+    for ym, m in by.items():
+        json.dump(m, open(os.path.join(d, ym + ".json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+
+def drug_names(items, out):
+    """약 이름(한글 성분명·제품명) → 영문 성분명. 약제 기준 제목은 영문 성분명이라, 메디스캔 프로 약 자료(index.json)로 한글 이름 검색을 이어 줌"""
+    try: idx = json.load(open(os.path.join(out, "index.json"), encoding="utf-8"))
+    except Exception: return {}
+    titles = " | ".join(it["t"].lower() for it in items if it.get("dr"))
+    en_of, used = {}, set()
+    for d in idx.get("drugs", []):
+        en = (d.get("en") or "").lower().strip()
+        if len(en) < 4 or not re.search(r"(?<![a-z])" + re.escape(en) + r"(?![a-z])", titles): continue
+        en_of[d["id"]] = en; used.add(en)
+        for nm in (d.get("ko"), d.get("brand")):
+            if nm: en_of.setdefault("ko:" + nm, en)
+    names = {}
+    for k, v in en_of.items():
+        if k.startswith("ko:"): names[k[3:]] = v
+    for d in idx.get("drugs", []):
+        if d["id"] in en_of and d.get("ko"): names[d["ko"]] = en_of[d["id"]]
+    for prod, ids in idx.get("products", {}).items():
+        ens = sorted({en_of[i] for i in ids if i in en_of})
+        if ens and len(prod) >= 2: names[prod] = " ".join(ens)
+    print(f"약 이름 연결: 성분 {len(used)}개, 이름 {len(names)}개")
+    return names
+
+
 def build(cache, out, offline=False, lists_cached=False):
     hdir = os.path.join(cache, "hira"); ddir = os.path.join(hdir, "d"); os.makedirs(ddir, exist_ok=True)
     items = []
@@ -134,9 +169,11 @@ def build(cache, out, offline=False, lists_cached=False):
             cat = re.sub(r".*\((.*)\)\s*$", r"\1", basis)
             if any(x in cat for x in SKIP_CAT): continue
             title = c[2] if len(c) > 2 else ""
-            if re.search(r"처방별적응증|^\s*\[일반원칙\]", title): continue   # 한약 처방·약제 일반원칙
-            if g == "h" and re.search(r"\((약제|치료재료)\)", basis): continue
-            items.append({"k": r["k"], "g": g, "t": title, "b": basis, "d": c[4] if len(c) > 4 else ""})
+            if re.search(r"처방별적응증", title): continue   # 한약 처방
+            if g == "h" and re.search(r"\(치료재료\)", basis): continue
+            it = {"k": r["k"], "g": g, "t": title, "b": basis, "d": c[4] if len(c) > 4 else ""}
+            if "약제" in cat or re.search(r"\(약제\)", basis): it["dr"] = 1
+            items.append(it)
     # 지난번 결과에 이미 있는 항목은 다시 받지 않음 (게시된 항목의 원문은 바뀌지 않고, 개정되면 새 항목으로 올라옴)
     prev = {}
     try: prev = {x["k"]: x for x in json.load(open(os.path.join(out, "criteria.json"), encoding="utf-8"))["items"]}
@@ -177,9 +214,10 @@ def build(cache, out, offline=False, lists_cached=False):
     if os.path.exists(cp): cards = json.load(open(cp, encoding="utf-8"))
     v = datetime.date.today().isoformat()
     os.makedirs(out, exist_ok=True)
-    data = {"v": v, "src": "건강보험심사평가원 보험인정기준", "items": outitems, "cards": cards}
+    data = {"v": v, "src": "건강보험심사평가원 보험인정기준", "items": outitems, "cards": cards, "dn": drug_names(outitems, out)}
     json.dump(data, open(os.path.join(out, "criteria.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"v": v, "n": len(outitems)}, open(os.path.join(out, "criteria-version.json"), "w"))
+    write_shards(outitems, out)
     n_test = sum(1 for x in outitems if x.get("test")); n_cur = sum(1 for x in outitems if not x.get("old") and not x.get("del"))
     print(f"만듦: 기준 {len(outitems)}건 (검사 관련 {n_test}, 현재 판 {n_cur}), 요약 카드 {len(cards)}개")
     if len(outitems) < 500: raise SystemExit("기준이 너무 적음 — 확인 필요")

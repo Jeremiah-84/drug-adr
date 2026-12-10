@@ -20,10 +20,10 @@ const SYN = [
   ['갑상선', '갑상선'], ['내시경', '내시경'], ['골밀도', '골밀도'], ['심전도', 'ecg', 'ekg'], ['홀터', 'holter', '심전도'],
   ['간기능', '간'], ['신장', '신장'], ['혈액', '혈액'], ['소변', '요'],
 ];
-const QUICK = ['두통 MRI', '뇌 MRI', '경도인지장애 MRI', '신경전도', '근전도', 'F파', '뇌파', '비디오뇌파', '수면다원', '신경인지기능', '신경학적 검사', '초음파', '발한 검사', '비타민 D', '갑상선 기능', '골밀도', '심장초음파', '복부초음파', '갑상선초음파', '수면내시경', '홀터', '당화알부민', '척추 MRI', '관상동맥 CT', '잠복결핵', 'OCT'];
+const QUICK = ['로수바스타틴', '도네페질', '보툴리눔', '프레가발린', '두통 MRI', '뇌 MRI', '경도인지장애 MRI', '신경전도', '근전도', 'F파', '뇌파', '비디오뇌파', '수면다원', '신경인지기능', '신경학적 검사', '초음파', '발한 검사', '비타민 D', '갑상선 기능', '골밀도', '심장초음파', '복부초음파', '갑상선초음파', '수면내시경', '홀터', '당화알부민', '척추 MRI', '관상동맥 CT', '잠복결핵', 'OCT'];
 
 const norm = s => (s || '').toLowerCase().replace(/[\s·ㆍ,()［］\[\]「」『』"'‘’“”\-_/.:]+/g, '');
-let D = null, IDX = [], lastHits = [], shown = 0, BYK = new Map();
+let D = null, IDX = [], lastHits = [], shown = 0, BYK = new Map(), DN = new Map();
 
 async function loadData() {
   let local = null;
@@ -48,25 +48,35 @@ async function loadData() {
 function build() {
   IDX = D.items.map(it => ({ it, nt: norm(it.t), nb: norm(it.x) }));
   BYK = new Map(D.items.map(it => [it.k, it]));
-  $('ver').textContent = `자료 기준일 ${D.v} · 기준 ${D.items.length.toLocaleString()}건 (고시·심사지침)${D.cards && D.cards.length ? ` · 요약 카드 ${D.cards.length}개` : ''}`;
+  DN = new Map(Object.entries(D.dn || {}).map(([k, v]) => [norm(k), v]));
+  $('ver').textContent = `자료 기준일 ${D.v} · 기준 ${D.items.length.toLocaleString()}건 (고시·심사지침, 약제 ${D.items.filter(x => x.dr).length.toLocaleString()}건 포함)${D.cards && D.cards.length ? ` · 요약 카드 ${D.cards.length}개` : ''}`;
   $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.';
   for (const q of QUICK) { const b = document.createElement('button'); b.className = 'qs'; b.type = 'button'; b.textContent = q; b.onclick = () => { $('q').value = q; b.closest('details').open = false; run(); }; $('quick').appendChild(b); }
 }
 
+/* 약 이름(한글 성분명·제품명) → 영문 성분명 (약제 기준 제목은 영문 성분명). 메디스캔 프로 약 자료로 만든 표 D.dn */
+function drugEn(n) {
+  if (!D || !D.dn || n.length < 2) return null;
+  const m = DN.get(n) || DN.get(n.replace(/(서방정|장용정|필름코팅정|정|캡슐|연질캡슐|시럽|액|주|주사|주사액|프리필드|펜|패취|패치|크림|연고|겔|점안액)?[\d.]*(mg|mcg|g|ml|밀리그램|밀리그람|마이크로그램)?$/i, ''));
+  return m ? m.split(' ') : null;
+}
 function expand(term) {
   const n = norm(term); const alts = new Set([n]);
   for (const g of SYN) if (g[0] === n) g.slice(1).forEach(x => alts.add(norm(x)));
+  (drugEn(n) || []).forEach(x => alts.add(norm(x)));
   return [...alts].filter(Boolean);
 }
 
 function search(q) {
   const terms = q.split(/\s+/).map(t => t.trim()).filter(Boolean).map(expand);
   if (!terms.length) return [];
-  const onlyTest = $('onlyTest').checked, showOld = $('showOld').checked;
+  const scope = $('scope').value, showOld = $('showOld').checked;
   const out = [];
   for (const r of IDX) {
     const it = r.it;
-    if (onlyTest && !it.test) continue;
+    if (scope === 't' && !it.test) continue;
+    if (scope === 'm' && !it.dr) continue;
+    if (scope === 'tm' && !it.test && !it.dr) continue;
     if (!showOld && (it.old || it.del)) continue;
     let score = 0, ok = true;
     for (const alts of terms) {
@@ -137,7 +147,7 @@ function renderMore(q) {
     const k = it.k.split('_');
     const url = `${HIRA}mtgHmeDd=${k[0]}&sno=${k[1]}&mtgMtrRegSno=${k[2]}`;
     d.innerHTML = `<summary><span class="t">${hl(it.t, q)}</span>
-      <span class="m"><span class="badge ${gc}">${gn}</span>${it.del ? '<span class="badge b-del">삭제됨</span>' : ''}${it.old ? '<span class="badge b-old">이전 판일 수 있음</span>' : ''}<span>${esc(it.b)}</span><span>게시 ${esc(it.d)}</span></span>
+      <span class="m"><span class="badge ${gc}">${gn}</span>${it.dr ? '<span class="badge b-dr">약제</span>' : ''}${it.del ? '<span class="badge b-del">삭제됨</span>' : ''}${it.old ? '<span class="badge b-old">이전 판일 수 있음</span>' : ''}<span>${esc(it.b)}</span><span>게시 ${esc(it.d)}</span></span>
       <span class="snip">${hl(snippet(it, q), q)}</span></summary>
       <div class="body">${hl(it.x, q)}\n\n<a href="${url}" target="_blank" rel="noopener">심평원 원문 보기 ↗</a>\n<button class="pick" type="button" data-k="${esc(it.k)}" aria-pressed="${AI.sel.includes(it.k)}">${AI.sel.includes(it.k) ? '✓ AI 판정에 쓰는 중' : '＋ AI 판정에 쓰기'}</button></div>`;
     box.appendChild(d);
@@ -156,14 +166,14 @@ function run() {
     renderCards(q);
     if (!q) { lastHits = []; $('more').hidden = true; $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.'; return; }
     lastHits = search(q);
-    $('msg').textContent = lastHits.length ? `${lastHits.length.toLocaleString()}건 찾음 · 제목에 들어간 기준부터, 같은 순위면 최근 것부터 보여 줍니다.` : '찾은 기준이 없습니다. 다른 이름(예: MRI ↔ 자기공명)이나 검사 코드로 찾아보세요.' + ($('onlyTest').checked ? ' "검사 관련만"을 끄면 수술·처치 기준까지 찾습니다.' : '');
+    $('msg').textContent = lastHits.length ? `${lastHits.length.toLocaleString()}건 찾음 · 제목에 들어간 기준부터, 같은 순위면 최근 것부터 보여 줍니다.` : '찾은 기준이 없습니다. 다른 이름(예: MRI ↔ 자기공명)이나 검사 코드로 찾아보세요.' + ($('scope').value !== 'all' ? ' 찾을 범위를 "전체"로 바꾸면 수술·처치 기준까지 찾습니다.' : '');
     renderMore(q);
     if ($('ai').open) renderSel();
   }, 120);
 }
 
 $('q').addEventListener('input', run);
-$('onlyTest').addEventListener('change', run);
+$('scope').addEventListener('change', run);
 $('showOld').addEventListener('change', run);
 $('more').addEventListener('click', () => renderMore($('q').value.trim()));
 /* ───── AI 삭감 위험 판정 (참고용) ─────
@@ -176,10 +186,10 @@ const PII = [
   [/\b01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}\b/, '휴대전화 번호'],
   [/\b0\d{1,2}[-\s.]\d{3,4}[-\s.]\d{4}\b/, '전화번호'],
   [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일'],
-  [/(성명|이름|환자명|주민번호|주민등록|등록번호|차트번호|병록번호|생년월일|주소)\s*[:：=]/, '이름·번호·주소 항목'],
+  [/(성명|이름|환자명|주민번호|주민등록|등록번호|차트번호|병록번호|생년월일|주소)\s*[:：=]\s*(?!\[가림\])[^\s\[]/, '이름·번호·주소 항목'],
   [/(19|20)\d{2}[.\-/년\s]+\d{1,2}[.\-/월\s]+\d{1,2}일?\s*(생|출생)/, '생년월일'],
 ];
-const PF = { test: 'pTest', dx: 'pDx', sx: 'pSx', prior: 'pPrior', results: 'pRes', setting: 'pSet', age: 'pAge', sex: 'pSex', extra: 'pExtra' };
+const PF = { note: 'pNote', test: 'pTest', dx: 'pDx', sx: 'pSx', prior: 'pPrior', results: 'pRes', setting: 'pSet', age: 'pAge', sex: 'pSex', extra: 'pExtra' };
 const VERD = { high: ['인정 가능성 높음', 'v-high'], unclear: ['애매 · 정보 더 필요', 'v-unclear'], risk: ['삭감 위험', 'v-risk'] };
 
 function aiKeys() { return AI.sel.length ? AI.sel : lastHits.slice(0, 3).map(it => it.k); }
@@ -212,7 +222,8 @@ async function judge() {
   if (!keys.length) { aiMsg('먼저 위에서 검사를 검색하고 판정에 쓸 기준을 고르세요.'); return; }
   const p = patient();
   if (!p.test) p.test = $('q').value.trim();
-  if (!(p.dx || p.sx || p.results || p.prior)) { aiMsg('상병명이나 증상 등 환자 상태를 하나 이상 적어 주세요.'); return; }
+  if (!(p.dx || p.sx || p.results || p.prior || p.note)) { aiMsg('기록지를 넣거나 상병명·증상 등 환자 상태를 하나 이상 적어 주세요.'); return; }
+  if (p.note) { const m = maskPII(p.note); if (m !== p.note) { p.note = m; $('pNote').value = m; } }
   const all = Object.values(p).join('\n');
   for (const [re, name] of PII) if (re.test(all)) { aiMsg(`개인정보(${name})가 들어 있는 것 같아 보내지 않았습니다. 지우고 다시 눌러 주세요.`); return; }
   const key = $('aiKey').value.trim();
@@ -250,7 +261,68 @@ function renderVerdict(d, keys) {
   const c = $('aiCopy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(d.chart_note); c.textContent = '복사됨'; } catch (e) { c.textContent = '복사 실패'; } };
 }
 
-function aiClear() { for (const id of Object.values(PF)) $(id).value = ''; $('aiOut').innerHTML = ''; }
+/* ── 진료 기록지: 붙여넣은 글이나 캡처 그림(글자 인식)을 넣으면 개인정보를 [가림] 처리 ──
+   그림은 이 컴퓨터 안에서 읽고(tesseract), 밖으로 보내지 않음. 보내는 것은 가린 뒤의 글뿐. */
+const M = '[가림]';
+function maskPII(t) {
+  return String(t)
+    .replace(/\d{6}\s*[-–]?\s*[1-8](\d{6}|\*{6}|[*xX]{6})/g, M)                                    // 주민번호
+    .replace(/\b01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}\b/g, M).replace(/\b0\d{1,2}[-\s.]\d{3,4}[-\s.]\d{4}\b/g, M)   // 전화
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, M)
+    .replace(/((?:성명|이름|환자명|환자\s*이름|수진자|보호자)\s*[:：=]?\s*)([가-힣]{2,4}|[A-Za-z]+(?:\s[A-Za-z]+){0,2})(?=[\s,/()\[\]|]|$)/g, '$1' + M)
+    .replace(/((?:등록번호|차트번호|병록번호|환자번호|ID|접수번호|수진번호)\s*[:：=#]?\s*)[A-Za-z]?\d[\d-]{3,}/gi, '$1' + M)
+    .replace(/((?:생년월일|생일|DOB)\s*[:：=]?\s*)[\d.\-/년월일\s]{6,14}/gi, '$1' + M + ' ')
+    .replace(/((?:주소)\s*[:：=]?\s*)[^\n]{4,}/g, '$1' + M)
+    .replace(/(?<![\d.])\d{8,}(?![\d.])/g, M);                                                       // 긴 숫자(등록번호 등)
+}
+function setNote(t, how) {
+  const m = maskPII(t); $('pNote').value = m.slice(0, 4000);
+  const n = (m.match(/\[가림\]/g) || []).length;
+  $('noteMsg').textContent = (how === 'ocr' ? '캡처 글자를 읽었습니다. 틀린 글자는 고쳐 주세요. ' : '') + (n ? `개인정보로 보이는 ${n}곳을 [가림] 처리했습니다. ` : '') + '이름 등 남은 개인정보가 없는지 확인한 뒤 판정하세요.' + (m.length > 4000 ? ' (4,000자까지만 씁니다)' : '');
+}
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
+const VEND = CFG.vendor || 'vendor/';
+let ocrW = null, ocrBusy = false;
+function ocrWorker() {
+  if (!ocrW) ocrW = (async () => {
+    const u = p => new URL(VEND + p, location.href).href;
+    if (!window.Tesseract) await loadScript(u('ocr/tesseract.min.js'));
+    return Tesseract.createWorker(['kor', 'eng'], 1, { workerPath: u('ocr/worker.min.js'), corePath: u('ocr/'), langPath: u('ocr/'), gzip: !IS_EXT, workerBlobURL: !IS_EXT,
+      logger: m => { if (m.status === 'recognizing text') $('noteMsg').textContent = `글자 읽는 중… ${Math.round((m.progress || 0) * 100)}%`; } });
+  })();
+  ocrW.catch(() => { ocrW = null; });
+  return ocrW;
+}
+async function ocrNote(file) {
+  if (!file || ocrBusy) return; ocrBusy = true;
+  $('noteMsg').textContent = '글자 인식 준비 중… (처음 한 번은 10초쯤 걸립니다)';
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.max(1, Math.min(2, 3600 / Math.max(bmp.width, bmp.height))), c = document.createElement('canvas');   // 화면 캡처 글자는 작아서 2배로 읽음
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.filter = 'grayscale(1)'; g.drawImage(bmp, 0, 0, c.width, c.height);
+    const { data } = await (await ocrWorker()).recognize(c);
+    const prev = $('pNote').value.trim();
+    setNote((prev ? prev + '\n' : '') + ((data && data.text) || '').trim(), 'ocr');
+  } catch (e) { $('noteMsg').textContent = '글자를 읽지 못했습니다: ' + (e && e.message || e); }
+  finally { ocrBusy = false; }
+}
+{
+  const cz = $('noteCap'), img = items => { for (const it of items || []) if (it.kind === 'file' && /^image\//.test(it.type)) return it.getAsFile(); return null; };
+  cz.addEventListener('click', e => { if (e.target.id !== 'noteFile') cz.focus(); });
+  cz.addEventListener('paste', e => { const f = img(e.clipboardData && e.clipboardData.items); if (f) { e.preventDefault(); ocrNote(f); } else { const t = e.clipboardData.getData('text'); if (t) { e.preventDefault(); setNote(($('pNote').value.trim() + '\n' + t).trim()); } } });
+  cz.addEventListener('dragover', e => { e.preventDefault(); cz.classList.add('drag'); });
+  cz.addEventListener('dragleave', () => cz.classList.remove('drag'));
+  cz.addEventListener('drop', e => { e.preventDefault(); cz.classList.remove('drag'); const f = [...(e.dataTransfer.files || [])].find(f => /^image\//.test(f.type)); if (f) ocrNote(f); });
+  $('noteFile').addEventListener('click', () => $('noteFileIn').click());
+  $('noteFileIn').addEventListener('change', e => { ocrNote(e.target.files[0]); e.target.value = ''; });
+  $('pNote').addEventListener('paste', e => {
+    const f = img(e.clipboardData && e.clipboardData.items); if (f) { e.preventDefault(); ocrNote(f); return; }
+    setTimeout(() => setNote($('pNote').value), 0);
+  });
+}
+
+function aiClear() { for (const id of Object.values(PF)) $(id).value = ''; $('aiOut').innerHTML = ''; $('noteMsg').textContent = '붙여넣으면 이름·주민번호·등록번호·연락처를 자동으로 [가림] 처리합니다. 보내기 전에 남은 개인정보가 없는지 꼭 확인하세요.'; }
 
 $('res').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) togglePick(b.dataset.k); });
 $('aiSel').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) togglePick(b.dataset.k); });
