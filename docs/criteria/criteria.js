@@ -23,7 +23,7 @@ const SYN = [
 const QUICK = ['두통 MRI', '뇌 MRI', '경도인지장애 MRI', '신경전도', '근전도', 'F파', '뇌파', '비디오뇌파', '수면다원', '신경인지기능', '신경학적 검사', '초음파', '발한 검사', '비타민 D', '갑상선 기능', '골밀도', '심장초음파', '복부초음파', '갑상선초음파', '수면내시경', '홀터', '당화알부민', '척추 MRI', '관상동맥 CT', '잠복결핵', 'OCT'];
 
 const norm = s => (s || '').toLowerCase().replace(/[\s·ㆍ,()［］\[\]「」『』"'‘’“”\-_/.:]+/g, '');
-let D = null, IDX = [], lastHits = [], shown = 0;
+let D = null, IDX = [], lastHits = [], shown = 0, BYK = new Map();
 
 async function loadData() {
   let local = null;
@@ -47,6 +47,7 @@ async function loadData() {
 
 function build() {
   IDX = D.items.map(it => ({ it, nt: norm(it.t), nb: norm(it.x) }));
+  BYK = new Map(D.items.map(it => [it.k, it]));
   $('ver').textContent = `자료 기준일 ${D.v} · 기준 ${D.items.length.toLocaleString()}건 (고시·심사지침)${D.cards && D.cards.length ? ` · 요약 카드 ${D.cards.length}개` : ''}`;
   $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.';
   for (const q of QUICK) { const b = document.createElement('button'); b.className = 'qs'; b.type = 'button'; b.textContent = q; b.onclick = () => { $('q').value = q; b.closest('details').open = false; run(); }; $('quick').appendChild(b); }
@@ -138,7 +139,7 @@ function renderMore(q) {
     d.innerHTML = `<summary><span class="t">${hl(it.t, q)}</span>
       <span class="m"><span class="badge ${gc}">${gn}</span>${it.del ? '<span class="badge b-del">삭제됨</span>' : ''}${it.old ? '<span class="badge b-old">이전 판일 수 있음</span>' : ''}<span>${esc(it.b)}</span><span>게시 ${esc(it.d)}</span></span>
       <span class="snip">${hl(snippet(it, q), q)}</span></summary>
-      <div class="body">${hl(it.x, q)}\n\n<a href="${url}" target="_blank" rel="noopener">심평원 원문 보기 ↗</a></div>`;
+      <div class="body">${hl(it.x, q)}\n\n<a href="${url}" target="_blank" rel="noopener">심평원 원문 보기 ↗</a>\n<button class="pick" type="button" data-k="${esc(it.k)}" aria-pressed="${AI.sel.includes(it.k)}">${AI.sel.includes(it.k) ? '✓ AI 판정에 쓰는 중' : '＋ AI 판정에 쓰기'}</button></div>`;
     box.appendChild(d);
   }
   shown += next.length;
@@ -157,6 +158,7 @@ function run() {
     lastHits = search(q);
     $('msg').textContent = lastHits.length ? `${lastHits.length.toLocaleString()}건 찾음 · 제목에 들어간 기준부터, 같은 순위면 최근 것부터 보여 줍니다.` : '찾은 기준이 없습니다. 다른 이름(예: MRI ↔ 자기공명)이나 검사 코드로 찾아보세요.' + ($('onlyTest').checked ? ' "검사 관련만"을 끄면 수술·처치 기준까지 찾습니다.' : '');
     renderMore(q);
+    if ($('ai').open) renderSel();
   }, 120);
 }
 
@@ -164,6 +166,100 @@ $('q').addEventListener('input', run);
 $('onlyTest').addEventListener('change', run);
 $('showOld').addEventListener('change', run);
 $('more').addEventListener('click', () => renderMore($('q').value.trim()));
+/* ───── AI 삭감 위험 판정 (참고용) ─────
+   「판정하기」를 누를 때만 고른 기준 key와 환자 상태를 중계 서버(CFG.ai)로 보냄. 기준 원문은 서버가 공개 자료에서 직접 꺼냄.
+   API 키는 이 코드에 없음(서버 비밀값). 본인 키를 넣은 경우에만 그 키를 함께 보냄. */
+const AI = { sel: [], busy: false };
+const AI_MAX = 5, KEY_LS = 'crit.aikey';
+const PII = [
+  [/\d{6}\s*[-–]?\s*[1-8]\d{6}/, '주민등록번호'],
+  [/\b01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}\b/, '휴대전화 번호'],
+  [/\b0\d{1,2}[-\s.]\d{3,4}[-\s.]\d{4}\b/, '전화번호'],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/, '이메일'],
+  [/(성명|이름|환자명|주민번호|주민등록|등록번호|차트번호|병록번호|생년월일|주소)\s*[:：=]/, '이름·번호·주소 항목'],
+  [/(19|20)\d{2}[.\-/년\s]+\d{1,2}[.\-/월\s]+\d{1,2}일?\s*(생|출생)/, '생년월일'],
+];
+const PF = { test: 'pTest', dx: 'pDx', sx: 'pSx', prior: 'pPrior', results: 'pRes', setting: 'pSet', age: 'pAge', sex: 'pSex', extra: 'pExtra' };
+const VERD = { high: ['인정 가능성 높음', 'v-high'], unclear: ['애매 · 정보 더 필요', 'v-unclear'], risk: ['삭감 위험', 'v-risk'] };
+
+function aiKeys() { return AI.sel.length ? AI.sel : lastHits.slice(0, 3).map(it => it.k); }
+function renderSel() {
+  const ul = $('aiSel'); ul.innerHTML = '';
+  const auto = !AI.sel.length;
+  for (const k of aiKeys()) {
+    const it = BYK.get(k); if (!it) continue;
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${auto ? '<i>(자동)</i> ' : ''}${esc(it.t)} <small class="hint">· ${esc((GROUP[it.g] || ['기준'])[0])} · ${esc(it.d)}</small></span>${auto ? '' : `<button type="button" data-k="${esc(k)}" aria-label="빼기">빼기</button>`}`;
+    ul.appendChild(li);
+  }
+  if (!ul.children.length) ul.innerHTML = '<li><span class="hint">아직 고른 기준이 없습니다. 위에서 검사를 검색하세요.</span></li>';
+}
+function togglePick(k) {
+  const i = AI.sel.indexOf(k);
+  if (i >= 0) AI.sel.splice(i, 1);
+  else { if (AI.sel.length >= AI_MAX) { aiMsg(`기준은 ${AI_MAX}개까지 고를 수 있습니다.`); return; } AI.sel.push(k); }
+  document.querySelectorAll('.pick').forEach(b => { const on = AI.sel.includes(b.dataset.k); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ AI 판정에 쓰는 중' : '＋ AI 판정에 쓰기'; });
+  renderSel();
+  if (AI.sel.length && i < 0) $('ai').open = true;
+}
+function aiMsg(t, cls) { $('aiOut').innerHTML = `<div class="${cls || 'warn'}">${esc(t)}</div>`; }
+function patient() { const p = {}; for (const [k, id] of Object.entries(PF)) p[k] = $(id).value.trim(); return p; }
+
+async function judge() {
+  if (AI.busy) return;
+  if (!CFG.ai) { aiMsg('AI 판정 서버가 아직 준비되지 않았습니다.'); return; }
+  const keys = aiKeys();
+  if (!keys.length) { aiMsg('먼저 위에서 검사를 검색하고 판정에 쓸 기준을 고르세요.'); return; }
+  const p = patient();
+  if (!p.test) p.test = $('q').value.trim();
+  if (!(p.dx || p.sx || p.results || p.prior)) { aiMsg('상병명이나 증상 등 환자 상태를 하나 이상 적어 주세요.'); return; }
+  const all = Object.values(p).join('\n');
+  for (const [re, name] of PII) if (re.test(all)) { aiMsg(`개인정보(${name})가 들어 있는 것 같아 보내지 않았습니다. 지우고 다시 눌러 주세요.`); return; }
+  const key = $('aiKey').value.trim();
+  if ($('aiKeySave').checked && key) localStorage.setItem(KEY_LS, key); else localStorage.removeItem(KEY_LS);
+  AI.busy = true; $('aiGo').disabled = true; $('aiGo').textContent = '판정 중… (10~40초)';
+  $('aiOut').innerHTML = '<div class="hint">원문과 환자 상태를 맞춰 보는 중입니다…</div>';
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
+    const h = { 'content-type': 'application/json' }; if (key) h['x-user-key'] = key;
+    const r = await fetch(CFG.ai.replace(/\/$/, '') + '/judge', { method: 'POST', headers: h, body: JSON.stringify({ keys, patient: p }), signal: ctl.signal });
+    clearTimeout(tm);
+    let d = null; try { d = await r.json(); } catch (e) {}
+    if (!r.ok || !d || d.error) { aiMsg((d && d.error) || `판정하지 못했습니다 (${r.status}). 잠시 뒤 다시 해 주세요.`); return; }
+    renderVerdict(d, keys);
+  } catch (e) {
+    aiMsg(e.name === 'AbortError' ? '응답이 너무 늦어 멈췄습니다. 다시 눌러 주세요.' : '판정 서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.');
+  } finally { AI.busy = false; $('aiGo').disabled = false; $('aiGo').textContent = '삭감 위험 판정하기'; }
+}
+
+function renderVerdict(d, keys) {
+  const [vt, vc] = VERD[d.verdict] || VERD.unclear;
+  const li = a => (a || []).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
+  const basis = (d.basis || []).map(b => {
+    const it = BYK.get(b.key); const k = (b.key || '').split('_');
+    const link = it ? `<a href="${HIRA}mtgHmeDd=${esc(k[0])}&sno=${esc(k[1])}&mtgMtrRegSno=${esc(k[2])}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>` : '';
+    return `<li><blockquote>${esc(b.quote)}</blockquote>${esc(b.meaning)}<div class="src">${b.verified ? '<span class="badge b-ok">원문과 일치</span>' : '<span class="badge b-no">원문에서 못 찾음 · 직접 확인</span>'} ${link}</div></li>`;
+  }).join('');
+  $('aiOut').innerHTML = `<section class="verdict ${vc}">
+    <div class="vt">${vt}</div><div>${esc(d.summary || '')}</div>
+    ${basis ? `<h3>근거 원문</h3><ul>${basis}</ul>` : ''}
+    ${(d.missing || []).length ? `<h3>빠졌거나 확인할 조건</h3><ul>${li(d.missing)}</ul>` : ''}
+    ${d.chart_note ? `<h3>차트에 적어 두면 좋은 문구</h3><div class="note" id="aiNote">${esc(d.chart_note)}</div><div class="row"><button class="ghost" type="button" id="aiCopy">문구 복사</button><span class="hint">[ ] 부분은 실제 내용으로 채우세요.</span></div>` : ''}
+    ${(d.cautions || []).length ? `<h3>주의</h3><ul>${li(d.cautions)}</ul>` : ''}
+    <div class="disc">참고용 · 기준 ${keys.length}건으로 판정 · 실제 심사와 다를 수 있습니다.</div></section>`;
+  const c = $('aiCopy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(d.chart_note); c.textContent = '복사됨'; } catch (e) { c.textContent = '복사 실패'; } };
+}
+
+function aiClear() { for (const id of Object.values(PF)) $(id).value = ''; $('aiOut').innerHTML = ''; }
+
+$('res').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) togglePick(b.dataset.k); });
+$('aiSel').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) togglePick(b.dataset.k); });
+$('aiGo').addEventListener('click', judge);
+$('aiClear').addEventListener('click', aiClear);
+$('ai').addEventListener('toggle', () => { if ($('ai').open) { renderSel(); if (!$('pTest').value) $('pTest').value = $('q').value.trim(); } });
+$('ai').hidden = !CFG.ai;
+try { const sk = localStorage.getItem(KEY_LS); if (sk) { $('aiKey').value = sk; $('aiKeySave').checked = true; } } catch (e) {}
+
 loadData().then(d => {
   if (!d) { $('msg').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; return; }
   D = d; build();
