@@ -7,7 +7,7 @@ NAME = "메디스캔 프로 급여체크"   # 「메디스캔」 단독은 남�
 NAME_EN = "MediScan Pro Coverage"
 REMOTE = "https://jeremiah-84.github.io/drug-adr/"
 # AI 삭감 위험 판정 중계 서버(worker/). 비워 두면 AI 판정 칸이 숨겨짐. 키는 여기 넣지 않음(서버 비밀값)
-AI_URL = os.environ.get("CRIT_AI_URL", "")
+AI_URL = os.environ.get("CRIT_AI_URL", "https://mediscan-coverage-ai.kyoungwookim84.workers.dev")
 
 root = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(root, "criteria")
