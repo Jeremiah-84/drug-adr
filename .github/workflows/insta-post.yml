@@ -2,8 +2,14 @@ name: Instagram auto-post
 
 on:
   schedule:
+    # GitHub often starts scheduled runs late or skips them, so each slot has backups.
+    # posted.json stops double posts; a set is due only within WINDOW_H (6h) of its time.
     - cron: '35 11 * * *'   # 20:35 KST (weekday evening slot)
+    - cron: '50 12 * * *'   # 21:50 KST backup
+    - cron: '20 14 * * *'   # 23:20 KST backup
     - cron: '5 1 * * *'     # 10:05 KST (weekend morning slot)
+    - cron: '20 2 * * *'    # 11:20 KST backup
+    - cron: '50 3 * * *'    # 12:50 KST backup
   workflow_dispatch:
     inputs:
       only_id:
