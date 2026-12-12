@@ -102,10 +102,25 @@ footer a{color:var(--accent)}
 .capz:focus,.capz.drag{border-color:var(--accent);outline:none;color:var(--ink)}
 #pNote{min-height:110px}
 .disc{font-size:.82rem;color:var(--muted);line-height:1.5}
+/* 웹 첫 화면(검색어 없음): 아래 안내 글 숨기고 핵심 카드만 화면 가운데에 크게 */
+body.web{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.web .wrap{margin:auto;width:100%}
+body.web.home .wrap{max-width:860px;gap:18px}
+body.web.home footer{display:none}
+body.web.home header{text-align:center}
+body.web.home header h1{font-size:1.9rem}
+body.web.home header p{font-size:1rem;margin-top:8px}
+body.web.home .card{padding:22px 24px;border-radius:14px}
+body.web.home input[type=search]{font-size:1.2rem;padding:16px 18px}
+body.web.home .hint,body.web.home label.opt,body.web.home .qbox summary{font-size:.95rem}
+body.web.home .ai>summary b{font-size:1.2rem}
+body.web:not(.home) .wrap{margin-top:0}
+body.web label.opt{white-space:nowrap}
+@media (max-width:560px){body.web.home header h1{font-size:1.45rem} body.web.home .card{padding:16px} body.web.home header .brand-en{display:block;margin-top:2px}}
 [hidden]{display:none!important}
 </style>
 </head>
-<body>
+<body class="web home">
 <div class="wrap">
 <header>
   <h1>메디스캔 프로 급여체크 <small class="brand-en">MediScan Pro Coverage</small></h1>
