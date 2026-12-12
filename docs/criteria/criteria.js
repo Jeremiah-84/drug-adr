@@ -99,7 +99,7 @@ function search(q) {
 }
 
 function cardsFor(q) {
-  if (!D.cards) return [];
+  if (!D.cards || !q) return [];   // 검색어 없으면 요약 카드도 안 보임
   const terms = q.split(/\s+/).filter(Boolean).map(expand);
   return D.cards.filter(c => {
     const hay = norm([c.name, ...(c.aliases || [])].join(' '));
@@ -162,6 +162,7 @@ function run() {
   timer = setTimeout(() => {
     if (!D) return;
     const q = $('q').value.trim();
+    document.body.classList.toggle('home', !q);
     $('res').innerHTML = ''; shown = 0;
     renderCards(q);
     if (!q) { lastHits = []; $('more').hidden = true; $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.'; return; }

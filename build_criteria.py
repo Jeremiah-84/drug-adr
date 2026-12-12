@@ -58,7 +58,7 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
 # 웹 (docs/criteria/), 자료는 약 자료와 같은 docs/data 를 씀
 web = os.path.join(root, "docs", "criteria")
 os.makedirs(web, exist_ok=True)
-open(os.path.join(web, "index.html"), "w", encoding="utf-8").write(page)
+open(os.path.join(web, "index.html"), "w", encoding="utf-8").write(page.replace('<body class="home">', '<body class="web home">', 1))  # 웹 전용 첫 화면 배치
 shutil.copy(os.path.join(src, "criteria.js"), web)
 open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/", "vendor": "../vendor/", "ai": AI_URL}) + ";\n")
 # 예전 주소(docs/criteria.html)로 들어와도 새 페이지로
