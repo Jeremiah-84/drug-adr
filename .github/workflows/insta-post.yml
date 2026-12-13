@@ -2,14 +2,16 @@ name: Instagram auto-post
 
 on:
   schedule:
-    # GitHub often starts scheduled runs late or skips them, so each slot has backups.
-    # posted.json stops double posts; a set is due only within WINDOW_H (6h) of its time.
-    - cron: '35 11 * * *'   # 20:35 KST (weekday evening slot)
-    - cron: '50 12 * * *'   # 21:50 KST backup
-    - cron: '20 14 * * *'   # 23:20 KST backup
-    - cron: '5 1 * * *'     # 10:05 KST (weekend morning slot)
-    - cron: '20 2 * * *'    # 11:20 KST backup
-    - cron: '50 3 * * *'    # 12:50 KST backup
+    # GitHub starts scheduled runs late (often 1-5 h) or skips them, so each slot
+    # gets many tries. posted.json stops double posts; a set is due only within
+    # WINDOW_H (6h) after its time, so early runs do nothing.
+    - cron: '35,55 11 * * *'     # from 20:35 KST (weekday evening slot)
+    - cron: '17,37,57 12 * * *'
+    - cron: '17,47 13 * * *'
+    - cron: '17,47 14 * * *'
+    - cron: '5,25,45 1 * * *'    # from 10:05 KST (weekend morning slot)
+    - cron: '7,37 2 * * *'
+    - cron: '7,37 3 * * *'
   workflow_dispatch:
     inputs:
       only_id:
@@ -34,6 +36,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # latest posted.json, not the commit the run was queued on
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -49,4 +53,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add docs/insta/posted.json docs/insta/status.json 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "insta: update posted log" && git push)
+          git diff --cached --quiet || (git commit -m "insta: update posted log" && git pull --rebase origin main && git push)
