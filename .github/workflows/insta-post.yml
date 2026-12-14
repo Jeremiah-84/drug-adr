@@ -22,6 +22,10 @@ on:
         description: 'true = only show what would be posted'
         required: false
         default: 'false'
+      audio_test:
+        description: 'true = only list licensed music the Audio API offers (posts nothing)'
+        required: false
+        default: 'false'
 
 permissions:
   contents: write
@@ -41,11 +45,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Post due carousels
+      - name: Post due carousels and reels
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           ONLY_ID: ${{ github.event.inputs.only_id }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
+          AUDIO_TEST: ${{ github.event.inputs.audio_test }}
         run: python insta/post.py
       - name: Save posted log
         if: always()

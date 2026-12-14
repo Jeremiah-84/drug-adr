@@ -5,6 +5,14 @@ Instagram API with Instagram Login (no password). Needs secret IG_TOKEN
 (long-lived Instagram user access token with instagram_business_content_publish).
 Images are served from GitHub Pages (docs/insta/<id>/NN.jpg).
 
+Reels with music: an entry with "reel" (true or {"music": "search words",
+"audio_id": "..."}) also gets a Reel from docs/insta/<id>/reel.mp4 (made by
+insta/reel.py). Music is chosen with the Instagram Audio API (GET /ig_audio,
+only audio Meta licenses for third-party use) and attached through
+audio_configuration. Needs the Facebook Login token (EAA...). The Reel is logged
+as "<id>#reel" in posted.json, so it retries on its own if it fails.
+AUDIO_TEST=true only prints audio search results.
+
 Posts every entry with auto=true whose time has passed within WINDOW_H hours
 and that is not yet in docs/insta/posted.json. Writes posted.json and status.json.
 """
@@ -19,16 +27,19 @@ TOKEN = os.environ.get('IG_TOKEN', '').strip()
 FB = TOKEN.startswith('EAA')
 API = ('https://graph.facebook.com/' if FB else 'https://graph.instagram.com/') + VER
 IG_USER_ID = os.environ.get('IG_USER_ID', '').strip() or '17841423381256141'  # @neuro.md.kr
+AUDIO_VER = os.environ.get('IG_AUDIO_API_VERSION', 'v25.0')
+MUSIC_DEFAULT = os.environ.get('MUSIC_QUERY', 'calm piano')
+AUDIO_TEST = os.environ.get('AUDIO_TEST', '') == 'true'
 ONLY = os.environ.get('ONLY_ID', '').strip()
 DRY = os.environ.get('DRY_RUN', '') == 'true'
 WINDOW_H = float(os.environ.get('WINDOW_H', '6'))
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs', 'insta')
 
 
-def call(method, path, **params):
+def call(method, path, api=None, **params):
     params['access_token'] = TOKEN
     data = urllib.parse.urlencode(params).encode()
-    url = f'{API}/{path}' if not path.startswith('http') else path
+    url = f'{api or API}/{path}' if not path.startswith('http') else path
     if method == 'GET':
         req = urllib.request.Request(url + '?' + data.decode())
     else:
@@ -41,8 +52,8 @@ def call(method, path, **params):
         raise RuntimeError(f'{method} {path} -> {e.code}: {body[:400]}')
 
 
-def wait_ready(cid):
-    for _ in range(10):
+def wait_ready(cid, tries=10):
+    for _ in range(tries):
         s = call('GET', cid, fields='status_code').get('status_code')
         if s == 'FINISHED':
             return
@@ -64,6 +75,46 @@ def publish(uid, e):
     return call('POST', f'{uid}/media_publish', creation_id=car)['id']
 
 
+AUDIO_API = API.rsplit('/', 1)[0] + '/' + AUDIO_VER
+
+
+def find_audio(uid, query):
+    """Licensed music for third-party Reels. Returns (audio_id, label) or (None, why)."""
+    params = dict(audio_type='music', user_id=uid)
+    if query:
+        params['search_query'] = query
+    r = call('GET', 'ig_audio', api=AUDIO_API, **params)
+    for a in r.get('data', []):
+        aid = a.get('audio_id') or a.get('id')
+        if aid:
+            name = a.get('title') or a.get('name') or a.get('display_name') or ''
+            artist = a.get('artist') or a.get('artist_name') or a.get('display_artist') or ''
+            return str(aid), f'{name} - {artist}'.strip(' -')
+    return None, 'no audio found for ' + repr(query)
+
+
+def publish_reel(uid, e):
+    cfg = e['reel'] if isinstance(e['reel'], dict) else {}
+    aid, label = cfg.get('audio_id'), cfg.get('audio_id')
+    if not aid:
+        aid, label = find_audio(uid, cfg.get('music', MUSIC_DEFAULT))
+        if not aid:
+            aid, label = find_audio(uid, '')  # trending licensed music
+        if not aid:
+            raise RuntimeError(label)
+    print('music:', label, aid)
+    url = f"{PAGES}/{urllib.parse.quote(e['id'])}/reel.mp4"
+    params = dict(media_type='REELS', video_url=url, caption=e.get('reel_caption', e['caption']),
+                  share_to_feed='true',
+                  audio_configuration=json.dumps({'audio_id': aid, 'audio_volume': int(cfg.get('volume', 60)),
+                                                  'video_volume': 1}))
+    if cfg.get('thumb_offset') is not None:
+        params['thumb_offset'] = str(cfg['thumb_offset'])
+    rid = call('POST', f'{uid}/media', api=AUDIO_API, **params)['id']
+    wait_ready(rid, tries=30)
+    return call('POST', f'{uid}/media_publish', api=AUDIO_API, creation_id=rid)['id'], label
+
+
 def main():
     if not TOKEN:
         sys.exit('IG_TOKEN secret is missing')
@@ -78,29 +129,41 @@ def main():
         me = call('GET', 'me', fields='user_id,username')
         uid = me.get('user_id') or me['id']
     print('account', me.get('username'))
-    due = []
+    if AUDIO_TEST:
+        for q in (MUSIC_DEFAULT, ''):
+            r = call('GET', 'ig_audio', api=AUDIO_API, audio_type='music', user_id=uid,
+                     **({'search_query': q} if q else {}))
+            print(f'ig_audio {q or "(trending)"!r}:', json.dumps(r.get('data', [])[:5], ensure_ascii=False)[:1500])
+        return
+    due = []  # (key, entry, kind)
     for e in sched:
-        if e['id'] in posted:
-            continue
-        if ONLY:
-            if e['id'] == ONLY:
-                due.append(e)
-            continue
-        at = datetime.fromisoformat(e['at'])
-        if e.get('auto') and at <= now < at + timedelta(hours=WINDOW_H):
-            due.append(e)
-    print('due:', [e['id'] for e in due] or 'none')
+        jobs = [(e['id'], 'carousel')] + ([(e['id'] + '#reel', 'reel')] if e.get('reel') else [])
+        for key, kind in jobs:
+            if key in posted:
+                continue
+            if ONLY:
+                if ONLY in (e['id'], key):
+                    due.append((key, e, kind))
+                continue
+            at = datetime.fromisoformat(e.get('reel_at', e['at']) if kind == 'reel' else e['at'])
+            if e.get('auto') and at <= now < at + timedelta(hours=WINDOW_H):
+                due.append((key, e, kind))
+    print('due:', [k for k, _, _ in due] or 'none')
     failed = False
-    for e in due:
+    for key, e, kind in due:
         if DRY:
-            print('dry run, would post', e['id']); continue
+            print('dry run, would post', key); continue
         try:
-            mid = publish(uid, e)
-            posted[e['id']] = {'media_id': mid, 'at': datetime.now(timezone.utc).isoformat(timespec='seconds')}
-            print('posted', e['id'], mid)
+            rec = {}
+            if kind == 'reel':
+                mid, rec['music'] = publish_reel(uid, e)
+            else:
+                mid = publish(uid, e)
+            posted[key] = {'media_id': mid, 'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), **rec}
+            print('posted', key, mid)
         except Exception as ex:
             failed = True
-            print('FAILED', e['id'], ex)
+            print('FAILED', key, ex)
     json.dump(posted, open(pp, 'w'), ensure_ascii=False, indent=1)
     # Keep the token alive: refresh (allowed once it is 24h old) and record expiry.
     st = {'checked': now.isoformat(timespec='seconds'), 'account': me.get('username')}
