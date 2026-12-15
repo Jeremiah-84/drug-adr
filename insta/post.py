@@ -130,10 +130,16 @@ def main():
         uid = me.get('user_id') or me['id']
     print('account', me.get('username'))
     if AUDIO_TEST:
-        for q in (MUSIC_DEFAULT, ''):
-            r = call('GET', 'ig_audio', api=AUDIO_API, audio_type='music', user_id=uid,
-                     **({'search_query': q} if q else {}))
-            print(f'ig_audio {q or "(trending)"!r}:', json.dumps(r.get('data', [])[:5], ensure_ascii=False)[:1500])
+        tries = [('music', MUSIC_DEFAULT), ('music', 'piano'), ('music', ''), ('original_sound', '')]
+        for typ, q in tries:
+            for ver in (AUDIO_API, API):
+                try:
+                    r = call('GET', 'ig_audio', api=ver, audio_type=typ, user_id=uid,
+                             **({'search_query': q} if q else {}))
+                    out = json.dumps(r, ensure_ascii=False)[:1500]
+                except Exception as ex:
+                    out = 'ERROR ' + str(ex)[:500]
+                print(f'ig_audio {ver.rsplit("/", 1)[1]} {typ} {q or "(trending)"!r}: {out}')
         return
     due = []  # (key, entry, kind)
     for e in sched:
