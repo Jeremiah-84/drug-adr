@@ -84,7 +84,7 @@ def find_audio(uid, query):
     if query:
         params['search_query'] = query
     r = call('GET', 'ig_audio', api=AUDIO_API, **params)
-    for a in r.get('data', []):
+    for a in r.get('audio') or r.get('data') or []:  # Meta answers {"audio": [...]}
         aid = a.get('audio_id') or a.get('id')
         if aid:
             name = a.get('title') or a.get('name') or a.get('display_name') or ''
@@ -130,16 +130,14 @@ def main():
         uid = me.get('user_id') or me['id']
     print('account', me.get('username'))
     if AUDIO_TEST:
-        tries = [('music', MUSIC_DEFAULT), ('music', 'piano'), ('music', ''), ('original_sound', '')]
-        for typ, q in tries:
-            for ver in (AUDIO_API, API):
-                try:
-                    r = call('GET', 'ig_audio', api=ver, audio_type=typ, user_id=uid,
-                             **({'search_query': q} if q else {}))
-                    out = json.dumps(r, ensure_ascii=False)[:1500]
-                except Exception as ex:
-                    out = 'ERROR ' + str(ex)[:500]
-                print(f'ig_audio {ver.rsplit("/", 1)[1]} {typ} {q or "(trending)"!r}: {out}')
+        for typ, q in (('music', MUSIC_DEFAULT), ('music', '')):
+            r = call('GET', 'ig_audio', api=AUDIO_API, audio_type=typ, user_id=uid,
+                     **({'search_query': q} if q else {}))
+            items = r.get('audio') or r.get('data') or []
+            print(f'ig_audio {typ} {q or "(trending)"!r}: {len(items)} found')
+            for a in items[:8]:
+                print('  ', a.get('audio_id'), '|', a.get('title'), '|', a.get('display_artist'),
+                      '|', round(a.get('duration_in_ms', 0) / 1000), 's')
         return
     due = []  # (key, entry, kind)
     for e in sched:
