@@ -78,28 +78,38 @@ def publish(uid, e):
 AUDIO_API = API.rsplit('/', 1)[0] + '/' + AUDIO_VER
 
 
-def find_audio(uid, query):
-    """Licensed music for third-party Reels. Returns (audio_id, label) or (None, why)."""
+def find_audio(uid, query, used=()):
+    """Licensed music for third-party Reels. Returns (audio_id, label) or (None, why).
+
+    Rotates: takes the first result not in `used` (audio ids of earlier reels,
+    newest first); if every result was used, the one used longest ago."""
     params = dict(audio_type='music', user_id=uid)
     if query:
         params['search_query'] = query
     r = call('GET', 'ig_audio', api=AUDIO_API, **params)
+    found = []
     for a in r.get('audio') or r.get('data') or []:  # Meta answers {"audio": [...]}
         aid = a.get('audio_id') or a.get('id')
         if aid:
             name = a.get('title') or a.get('name') or a.get('display_name') or ''
             artist = a.get('artist') or a.get('artist_name') or a.get('display_artist') or ''
-            return str(aid), f'{name} - {artist}'.strip(' -')
-    return None, 'no audio found for ' + repr(query)
+            found.append((str(aid), f'{name} - {artist}'.strip(' -')))
+    if not found:
+        return None, 'no audio found for ' + repr(query)
+    used = list(used)
+    fresh = [f for f in found if f[0] not in used]
+    if fresh:
+        return fresh[0]
+    return max(found, key=lambda f: used.index(f[0]))
 
 
-def publish_reel(uid, e):
+def publish_reel(uid, e, used=()):
     cfg = e['reel'] if isinstance(e['reel'], dict) else {}
     aid, label = cfg.get('audio_id'), cfg.get('audio_id')
     if not aid:
-        aid, label = find_audio(uid, cfg.get('music', MUSIC_DEFAULT))
+        aid, label = find_audio(uid, cfg.get('music', MUSIC_DEFAULT), used)
         if not aid:
-            aid, label = find_audio(uid, '')  # trending licensed music
+            aid, label = find_audio(uid, '', used)  # trending licensed music
         if not aid:
             raise RuntimeError(label)
     print('music:', label, aid)
@@ -112,7 +122,7 @@ def publish_reel(uid, e):
         params['thumb_offset'] = str(cfg['thumb_offset'])
     rid = call('POST', f'{uid}/media', api=AUDIO_API, **params)['id']
     wait_ready(rid, tries=30)
-    return call('POST', f'{uid}/media_publish', api=AUDIO_API, creation_id=rid)['id'], label
+    return call('POST', f'{uid}/media_publish', api=AUDIO_API, creation_id=rid)['id'], label, aid
 
 
 def main():
@@ -160,7 +170,9 @@ def main():
         try:
             rec = {}
             if kind == 'reel':
-                mid, rec['music'] = publish_reel(uid, e)
+                used = [v['audio_id'] for v in sorted(posted.values(), key=lambda v: v.get('at', ''),
+                                                      reverse=True) if v.get('audio_id')]
+                mid, rec['music'], rec['audio_id'] = publish_reel(uid, e, used)
             else:
                 mid = publish(uid, e)
             posted[key] = {'media_id': mid, 'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), **rec}
