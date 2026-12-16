@@ -14,5 +14,11 @@
  "day4-1217-thu-dementia": {
   "media_id": "18479838307185767",
   "at": "2026-12-13T03:12:09+00:00"
+ },
+ "day6-1219-sat-headache": {
+  "media_id": "18028000427958191",
+  "at": "2026-12-16T14:05:02+00:00",
+  "found_on_account": true,
+  "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
  }
 }
