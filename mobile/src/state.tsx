@@ -5,9 +5,11 @@ import { format, translate, uiStrings, type Lang, type UiStrings } from './i18n'
 import { config, type Screen } from './config';
 import { loadDetail, loadIndex, type Detail, type Found, type Index } from './real';
 import { sdkLoad, sdkValid, type SdkSize, type SdkState } from './sudoku';
+import type { Checkup, HcKey, Sex } from './checkup';
 
 export type DetailTab = 'adr' | 'organ' | 'how';
-export type ScanMode = 'rx' | 'barcode' | 'pill';
+/** `hc` is the health-screening sheet camera, opened only from the 검진 tab. */
+export type ScanMode = 'rx' | 'barcode' | 'pill' | 'hc';
 export type VitalsTab = 'bp' | 'glu';
 /** `edit` is the index of the record being corrected (absent when adding a new one). */
 export type VitalsForm = { s: number | string; di: number | string; p: number | string; v: number | string; when: string; edit?: number };
@@ -34,6 +36,8 @@ export type Member = {
   scans: ScanRec[]; syms: SymRec[];
   /** Diary: diary[YYYY-MM-DD] = a sticker (an emoji) and/or a short memo for that day. */
   diary?: Record<string, DiaryEntry>;
+  /** Health-screening results (건강검진표), newest first. */
+  checks?: Checkup[];
 };
 export type DiaryEntry = { st?: string; memo?: string };
 
@@ -85,7 +89,12 @@ export type AppState = Saved & {
   D: Index | null;
   dataErr: boolean;
   details: Record<string, Detail | 'err'>;
+  /** 건강검진: the result being checked or typed in, the saved one on show, and the item opened. */
+  hcDraft: HcDraft | null;
+  hcView: string;
+  hcItem: HcKey;
 };
+export type HcDraft = { id?: string; date: string; sex: Sex; v: Partial<Record<HcKey, number>>; unsure: HcKey[]; read?: boolean };
 
 const KEY = 'mediscan.v1';
 
@@ -172,6 +181,9 @@ const initialState = (): AppState => {
   D: null,
   dataErr: false,
   details: {},
+  hcDraft: null,
+  hcView: '',
+  hcItem: 'sbp',
   };
 };
 

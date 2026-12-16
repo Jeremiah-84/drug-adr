@@ -1,21 +1,26 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import type { Screen } from '../config';
 import { SITE } from '../native';
-import { useApp, type ScanMode } from '../state';
-import { BookOpen, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
+import { dayKey, useApp, type ScanMode } from '../state';
+import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
+import { readScore, readSheet } from '../checkup';
 import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr } from '../real';
 
 const MODES: Record<ScanMode, [string, string]> = {
   rx: ['처방전·약봉투', '처방전이나 약봉투의 글자가 네모 안에 들어오게 비춰주세요'],
   barcode: ['QR·바코드', '약 상자·약봉투의 QR 코드나 바코드를 네모 안에 맞춰주세요'],
   pill: ['알약 모양', '알약에 새겨진 글자와 모양·색으로 찾아요. 아래 버튼을 누르세요'],
+  hc: ['건강검진표', '검진표의 「검사 결과」 표가 네모 안에 다 들어오게 비춰 주세요'],
 };
+/** Modes offered on the switch under the frame (the 검진표 camera is opened from the 검진 tab). */
+const SWITCH: ScanMode[] = ['rx', 'barcode', 'pill'];
 
 // Frame geometry from the design (390×844), relative to the viewport height so it keeps its proportions.
 const FRAMES: Record<ScanMode, CSSProperties> = {
   rx: { left: 30, right: 30, top: '20%', height: '45%' },
   barcode: { left: 'calc(50% - 120px)', right: 'calc(50% - 120px)', top: '27%', height: 240 },
   pill: { left: 'calc(50% - 100px)', right: 'calc(50% - 100px)', top: '29%', height: 200 },
+  hc: { left: 18, right: 18, top: '13%', height: '58%' },
 };
 const corner = (pos: CSSProperties): CSSProperties => ({ position: 'absolute', width: 26, height: 26, ...pos });
 const gold = '1.5px solid #e1ad66';
@@ -40,7 +45,9 @@ export function ScanOverlay() {
   useEffect(() => () => { if (still) URL.revokeObjectURL(still); }, [still]);
 
   // Start loading the text reader as soon as the scan screen opens.
-  useEffect(() => { if (s.mode === 'rx') warmOcr(); }, [s.mode]);
+  useEffect(() => { if (s.mode === 'rx' || s.mode === 'hc') warmOcr(); }, [s.mode]);
+  // The 검진표 camera is a one-off: the scan button in the tab bar opens the usual modes again.
+  useEffect(() => () => set(x => (x.mode === 'hc' ? { mode: 'rx' } : {})), [set]);
 
   // Camera on while this screen is open.
   useEffect(() => {
@@ -96,6 +103,7 @@ export function ScanOverlay() {
   /** Read the text; when the first picture gives no medicine, try the backup picture (a still video frame). */
   const readText = async (img: Blob | HTMLCanvasElement, kind: 'rx' | 'photo', backup?: HTMLCanvasElement) => {
     setBusy(L('글자 읽기 준비 중… 처음 한 번은 조금 걸려요'));
+    if (s.mode === 'hc') { readSheetPhoto(img, backup); return; }
     try {
       await loadIndex();
       const prog = (p: number) => setBusy(F('글자를 읽는 중… {0}%', p)), score = (t: string) => findInText(t).length;
@@ -105,6 +113,22 @@ export function ScanOverlay() {
       const found = readDosing(text, findInText(text));
       if (!found.length) camOn();
       showFound({ at: Date.now(), kind, found });
+    } catch { setBusy(L('글자를 읽지 못했어요. 다시 찍어 주세요')); camOn(); }
+  };
+
+  /** 건강검진표: read the numbers and open the check-and-fix page (even with nothing found, to type them in). */
+  const readSheetPhoto = async (img: Blob | HTMLCanvasElement, backup?: HTMLCanvasElement) => {
+    try {
+      const prog = (p: number) => setBusy(F('글자를 읽는 중… {0}%', p));
+      let text = await ocr(img, prog, readScore);
+      if (readScore(text) < 3 && backup) { setBusy(L('한 번 더 읽어 보는 중…')); const t2 = await ocr(backup, prog, readScore); if (readScore(t2) > readScore(text)) text = t2; }
+      setBusy('');
+      const r = readSheet(text);
+      if (navigator.vibrate) navigator.vibrate(60);
+      set(x => {
+        const prevSex = x.members[x.member].checks?.[0]?.sex || 'm';
+        return { hcDraft: { date: r.date || dayKey(), sex: prevSex, v: r.v, unsure: r.unsure, read: true }, stack: [...x.stack.filter(k => k !== 'scan'), 'hcedit'] };
+      });
     } catch { setBusy(L('글자를 읽지 못했어요. 다시 찍어 주세요')); camOn(); }
   };
 
@@ -122,7 +146,7 @@ export function ScanOverlay() {
     if (s.mode === 'pill') { go('pill'); return; }
     const c = grab();
     if (!c) { file.current?.click(); return; }
-    if (s.mode === 'rx') {
+    if (s.mode === 'rx' || s.mode === 'hc') {
       // A real photo (ImageCapture) is sharper and larger than a video frame, and the phone focuses for it.
       setBusy(L('초점을 맞춰 찍는 중…'));
       // The sharpest of a few video frames is the backup (a hand that is still moving blurs one frame).
@@ -184,7 +208,7 @@ export function ScanOverlay() {
       {ring && <span key={ring.k} className="focus-ring" style={{ left: ring.x - 32, top: ring.y - 32 }} />}
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'calc(var(--ms-top) + 8px) 22px 0' }}>
         <button aria-label="Close" onClick={back} style={circle}><X /></button>
-        <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>SCAN</span>
+        <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>{s.mode === 'hc' ? L('검진표') : 'SCAN'}</span>
         <button aria-label={L('잘 찍는 방법')} onClick={() => setGuide(true)} className="serif" style={{ ...circle, fontSize: 19, fontWeight: 600, color: '#facb8d' }}>?</button>
       </div>
       <div style={{ position: 'absolute', ...fr, pointerEvents: 'none', transition: 'all .35s ease', border: '1px solid rgba(225,173,102,.25)' }}>
@@ -204,7 +228,7 @@ export function ScanOverlay() {
           {!busy && <div style={{ fontSize: 11.5, fontStyle: 'italic', color: '#bab6b6' }}>{L('사진은 이 기기 안에서만 처리합니다')}</div>}
         </div>
         <div style={{ display: 'flex', border: '1px solid rgba(255,255,255,.18)', borderRadius: 'var(--radius-md)', overflow: 'hidden', background: 'rgba(0,0,0,.35)' }} role="radiogroup">
-          {(Object.keys(MODES) as ScanMode[]).map(k => (
+          {(s.mode === 'hc' ? [] : SWITCH).map(k => (
             <button key={k} role="radio" aria-checked={s.mode === k} onClick={() => { if (k === 'pill') { go('pill'); return; } setBusy(''); setLink(''); seen.current.clear(); set({ mode: k }); }}
               style={{ whiteSpace: 'nowrap', padding: '8px 13px', fontSize: 12.5, background: 'none', border: 0, color: s.mode === k ? '#facb8d' : '#bab6b6', boxShadow: s.mode === k ? 'inset 0 0 0 1px #e1ad66' : 'none' }}>
               {L(MODES[k][0])}
@@ -231,7 +255,14 @@ export function ScanOverlay() {
   );
 }
 
-const GUIDE: Record<'rx' | 'barcode', [string, string][]> = {
+const GUIDE: Record<'rx' | 'barcode' | 'hc', [string, string][]> = {
+  hc: [
+    ['밝은 곳에서 평평하게', '결과표를 책상에 펴 놓고, 밝은 곳에서 찍어요. 접힌 자국은 손으로 눌러 펴 주세요.'],
+    ['위에서 나란히', '휴대폰을 종이 바로 위에서 종이와 나란히 들어요. 비스듬히 찍으면 숫자가 찌그러져요.'],
+    ['「검사 결과」 표가 다 들어오게', '혈압, 혈당, 콜레스테롤, 간·콩팥 수치가 있는 표 전체가 네모 안에 들어오게 맞춰요.'],
+    ['눌러서 초점 맞추기', '화면의 숫자를 한 번 누르면 그곳에 초점을 맞춰요. 숫자가 또렷해지면 가운데 버튼을 눌러요.'],
+    ['읽은 숫자는 다음 화면에서 확인', '헷갈린 칸은 노랗게 표시돼요. 숫자를 눌러 바로 고칠 수 있어요.'],
+  ],
   rx: [
     ['밝은 곳에서 평평하게', '종이를 책상에 펴 놓고, 밝은 곳에서 찍어요. 구겨진 약봉투는 손으로 펴 주세요.'],
     ['위에서 나란히', '휴대폰을 종이 바로 위에서 종이와 나란히 들어요. 비스듬히 찍으면 글자가 찌그러져요.'],
@@ -252,7 +283,7 @@ const GUIDE: Record<'rx' | 'barcode', [string, string][]> = {
 /** How to take a photo the text reader can read. Shown the first time and from the ? button. */
 function ScanGuide({ mode, onClose }: { mode: ScanMode; onClose: () => void }) {
   const { L } = useApp();
-  const tips = GUIDE[mode === 'barcode' ? 'barcode' : 'rx'];
+  const tips = GUIDE[mode === 'barcode' ? 'barcode' : mode === 'hc' ? 'hc' : 'rx'];
   return (
     <div className="scan-guide" role="dialog" aria-modal="true" aria-label={L('잘 찍는 방법')} onClick={onClose}>
       <div className="scan-guide-card" onClick={e => e.stopPropagation()}>
@@ -385,11 +416,13 @@ const NAV = [
   { k: 'home', l: '홈', Icon: House },
   { k: 'history', l: '기록', Icon: BookOpen },
   { k: 'scan', l: '스캔', Icon: ScanLine },
+  { k: 'checkup', l: '검진', Icon: ClipboardList },
   { k: 'search', l: '내 약', Icon: PillIcon },
   { k: 'my', l: '마이', Icon: User },
 ] as const;
 const TAB_OF: Partial<Record<Screen, Screen>> = {
   home: 'home', results: 'home', detail: 'search', symptom: 'home', schedule: 'home', vitals: 'home', pill: 'home', today: 'home', puzzle: 'home', xword: 'home',
+  checkup: 'checkup', hcedit: 'checkup', hcitem: 'checkup', hcsum: 'checkup',
   pharmacy: 'my', history: 'history', report: 'history', doselog: 'history', search: 'search', my: 'my', family: 'my',
 };
 
