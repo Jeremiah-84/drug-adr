@@ -16,6 +16,7 @@ import { Onboarding } from './screens/Onboarding';
 import { Today } from './screens/Today';
 import { Puzzle } from './screens/Puzzle';
 import { Crossword } from './screens/Crossword';
+import { Checkup, HcEdit, HcItem, HcSum } from './screens/Checkup';
 import { fmtMin } from './derive';
 import { Diag } from './Diag';
 import { loadDaily } from './daily';
@@ -24,6 +25,7 @@ const SCREENS: Partial<Record<Screen, () => ReactNode>> = {
   onboarding: Onboarding, today: Today, puzzle: Puzzle, xword: Crossword,
   home: Home, results: Results, detail: Detail, symptom: Symptom, schedule: Schedule, vitals: Vitals,
   history: History, report: Report, doselog: DoseLog, search: Search, pill: Pill, my: My, family: Family, pharmacy: Pharmacy,
+  checkup: Checkup, hcedit: HcEdit, hcitem: HcItem, hcsum: HcSum,
 };
 
 /** Body face per language (the modern design is sans-serif; the variable keeps its old name). */

@@ -1,6 +1,6 @@
 import { LANGS, type Lang } from './i18n';
 
-export const SCREENS = ['onboarding', 'today', 'puzzle', 'xword', 'home', 'scan', 'scanning', 'results', 'detail', 'symptom', 'schedule', 'vitals', 'history', 'report', 'doselog', 'search', 'pill', 'my', 'family', 'pharmacy'] as const;
+export const SCREENS = ['onboarding', 'today', 'puzzle', 'xword', 'home', 'scan', 'scanning', 'results', 'detail', 'symptom', 'schedule', 'vitals', 'history', 'report', 'doselog', 'search', 'pill', 'my', 'family', 'pharmacy', 'checkup', 'hcedit', 'hcitem', 'hcsum'] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /**
@@ -22,5 +22,5 @@ export const config = {
   lang: lang && LANGS.includes(lang) ? lang : ('ko' as Lang),
   splash: q.get('splash') !== '0',
   quoteIndex: Math.round(num(q.get('quote'), -1, 9, -1)),
-  screen: screen && SCREENS.includes(screen) && screen !== 'scanning' ? screen : ('home' as Screen),
+  screen: screen && SCREENS.includes(screen) && screen !== 'scanning' && !screen.startsWith('hc') ? screen : ('home' as Screen),
 };
