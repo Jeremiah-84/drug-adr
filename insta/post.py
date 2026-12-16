@@ -218,6 +218,14 @@ def main():
         return
     due = []  # (key, entry, kind)
     for e in sched:
+        # Music on every post: a set with reel.mp4 but no "reel" entry still gets
+        # its music Reel an hour after the cards.
+        if (e.get('auto') and not e.get('reel') and e['at'] >= '2026-12-17'
+                and os.path.exists(os.path.join(D, e['id'], 'reel.mp4'))):
+            e['reel'] = {'music': MUSIC_DEFAULT}
+            e.setdefault('reel_at', (datetime.fromisoformat(e['at']) + timedelta(hours=1)).isoformat())
+        if e.get('auto') and e['at'] >= '2026-12-17' and not e.get('reel'):
+            print('WARNING: no reel (no music) for', e['id'], '- run insta/reel.py docs/insta/' + e['id'])
         jobs = [(e['id'], 'carousel')] + ([(e['id'] + '#reel', 'reel')] if e.get('reel') else [])
         for key, kind in jobs:
             if key in posted:
