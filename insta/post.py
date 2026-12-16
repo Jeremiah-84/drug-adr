@@ -31,6 +31,7 @@ AUDIO_VER = os.environ.get('IG_AUDIO_API_VERSION', 'v25.0')
 MUSIC_DEFAULT = os.environ.get('MUSIC_QUERY', 'calm piano')
 AUDIO_TEST = os.environ.get('AUDIO_TEST', '') == 'true'
 ONLY = os.environ.get('ONLY_ID', '').strip()
+DELETE_DUPES = os.environ.get('DELETE_DUPES', '').strip()
 DRY = os.environ.get('DRY_RUN', '') == 'true'
 WINDOW_H = float(os.environ.get('WINDOW_H', '6'))
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs', 'insta')
@@ -42,6 +43,8 @@ def call(method, path, api=None, **params):
     url = f'{api or API}/{path}' if not path.startswith('http') else path
     if method == 'GET':
         req = urllib.request.Request(url + '?' + data.decode())
+    elif method == 'DELETE':
+        req = urllib.request.Request(url + '?' + data.decode(), method='DELETE')
     else:
         req = urllib.request.Request(url, data=data, method='POST')
     try:
@@ -98,9 +101,16 @@ def recent_media(uid):
 
 
 def find_live(recent, e, kind):
-    """media id of a post on the account that is this entry, or None."""
+    """(media id, time) of a post on the account that is this entry, or None."""
+    found = find_all(recent, e, kind)
+    return found[0] if found else None
+
+
+def find_all(recent, e, kind):
+    """Every post on the account that is this entry, oldest first."""
+    out = []
     if not recent:
-        return None
+        return out
     cap = _norm(e.get('reel_caption', e['caption']) if kind == 'reel' else e['caption'])
     at = datetime.fromisoformat(e.get('reel_at', e['at']) if kind == 'reel' else e['at'])
     for m in recent:
@@ -113,8 +123,8 @@ def find_live(recent, e, kind):
                 continue
         except ValueError:
             pass
-        return m['id'], ts
-    return None
+        out.append((m['id'], ts))
+    return sorted(out, key=lambda f: f[1])
 
 
 def find_audio(uid, query, used=()):
@@ -187,6 +197,24 @@ def main():
             for a in items[:8]:
                 print('  ', a.get('audio_id'), '|', a.get('title'), '|', a.get('display_artist'),
                       '|', round(a.get('duration_in_ms', 0) / 1000), 's')
+        return
+    if DELETE_DUPES:
+        # Keep the first copy of this set on the account, delete the later ones.
+        e = next(x for x in sched if x['id'] == DELETE_DUPES)
+        for kind, key in (('carousel', e['id']), ('reel', e['id'] + '#reel')):
+            found = find_all(recent_media(uid), e, kind)
+            print(kind, 'copies on the account:', found)
+            if not found:
+                continue
+            for mid, ts in found[1:]:
+                if DRY:
+                    print('dry run, would delete', mid, ts); continue
+                try:
+                    print('deleted', mid, ts, call('DELETE', mid))
+                except Exception as ex:
+                    print('DELETE FAILED', mid, ex)
+            posted[key] = {**posted.get(key, {}), 'media_id': found[0][0], 'at': found[0][1]}
+        json.dump(posted, open(pp, 'w'), ensure_ascii=False, indent=1)
         return
     due = []  # (key, entry, kind)
     for e in sched:
