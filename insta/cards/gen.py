@@ -138,6 +138,9 @@ def page(slide, tag, n):
             f'<div class="foot">{FOOT}</div></body></html>')
 
 
+from datetime import datetime, timedelta
+
+
 def load(path):
     spec = importlib.util.spec_from_file_location('sets', path)
     m = importlib.util.module_from_spec(spec)
@@ -170,8 +173,14 @@ def main():
         for s in sets:
             if s['id'] in ids:
                 continue
+            # Every set also gets a music Reel an hour after the cards (insta/reel.py
+            # makes reel.mp4; insta/post.py adds licensed music when it publishes).
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                                         'reel.py'), os.path.join(OUT, s['id'])], check=True)
+            reel_at = (datetime.fromisoformat(s['at']) + timedelta(hours=1)).isoformat()
             sched.append({'id': s['id'], 'at': s['at'], 'title': s['title'],
-                          'images': [f'{i:02d}.jpg' for i in range(1, 8)], 'caption': s['caption'], 'auto': True})
+                          'images': [f'{i:02d}.jpg' for i in range(1, 8)], 'caption': s['caption'], 'auto': True,
+                          'reel': s.get('reel', {'music': 'calm piano'}), 'reel_at': s.get('reel_at', reel_at)})
         json.dump(sched, open(sp, 'w'), ensure_ascii=False, indent=1)
         print('schedule merged:', len(sched))
 
