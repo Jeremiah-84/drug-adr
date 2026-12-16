@@ -78,6 +78,45 @@ def publish(uid, e):
 AUDIO_API = API.rsplit('/', 1)[0] + '/' + AUDIO_VER
 
 
+def _norm(text):
+    return ''.join((text or '').split())[:80]
+
+
+def recent_media(uid):
+    """The account's latest posts, to stop double posts.
+
+    Instagram sometimes answers media_publish with an error (e.g. code 4 /
+    subcode 2207051 "Application request limit reached") although the post went
+    up. posted.json then misses it and the next run posts it again. So before
+    and after each publish we look at what is really on the account."""
+    try:
+        r = call('GET', f'{uid}/media', fields='id,caption,timestamp,media_type,media_product_type', limit=30)
+        return r.get('data') or []
+    except Exception as ex:
+        print('could not read recent media:', ex)
+        return None
+
+
+def find_live(recent, e, kind):
+    """media id of a post on the account that is this entry, or None."""
+    if not recent:
+        return None
+    cap = _norm(e.get('reel_caption', e['caption']) if kind == 'reel' else e['caption'])
+    at = datetime.fromisoformat(e.get('reel_at', e['at']) if kind == 'reel' else e['at'])
+    for m in recent:
+        reel = m.get('media_product_type') == 'REELS' or m.get('media_type') == 'VIDEO'
+        if reel != (kind == 'reel') or _norm(m.get('caption')) != cap:
+            continue
+        ts = m.get('timestamp', '').replace('+0000', '+00:00')
+        try:
+            if datetime.fromisoformat(ts) < at - timedelta(hours=12):
+                continue
+        except ValueError:
+            pass
+        return m['id'], ts
+    return None
+
+
 def find_audio(uid, query, used=()):
     """Licensed music for third-party Reels. Returns (audio_id, label) or (None, why).
 
@@ -164,7 +203,18 @@ def main():
                 due.append((key, e, kind))
     print('due:', [k for k, _, _ in due] or 'none')
     failed = False
+    recent = recent_media(uid) if due else []
+    if due and recent is None and not ONLY:
+        # Without the account's post list we cannot tell whether an earlier run's
+        # "failed" publish went up anyway, so do not risk a double post.
+        print('skipping this run: recent media unavailable')
+        due, failed = [], True
     for key, e, kind in due:
+        live = find_live(recent, e, kind)
+        if live:
+            posted[key] = {'media_id': live[0], 'at': live[1], 'found_on_account': True}
+            print('already on the account, not posting again:', key, live[0])
+            continue
         if DRY:
             print('dry run, would post', key); continue
         try:
@@ -178,8 +228,18 @@ def main():
             posted[key] = {'media_id': mid, 'at': datetime.now(timezone.utc).isoformat(timespec='seconds'), **rec}
             print('posted', key, mid)
         except Exception as ex:
-            failed = True
             print('FAILED', key, ex)
+            time.sleep(30)  # the post can show up a little after the error
+            live = find_live(recent_media(uid), e, kind)
+            if live:
+                posted[key] = {'media_id': live[0], 'at': live[1], 'found_on_account': True,
+                               'publish_error': str(ex)[:200]}
+                print('...but it is on the account, logged as posted:', key, live[0])
+            else:
+                failed = True
+            if 'request limit' in str(ex) or '"code":4,' in str(ex):
+                print('Instagram limit hit: no more posts this run')
+                break
     json.dump(posted, open(pp, 'w'), ensure_ascii=False, indent=1)
     # Keep the token alive: refresh (allowed once it is 24h old) and record expiry.
     st = {'checked': now.isoformat(timespec='seconds'), 'account': me.get('username')}
