@@ -22,6 +22,10 @@ on:
         description: 'true = only show what would be posted'
         required: false
         default: 'false'
+      delete_dupes:
+        description: 'Set id posted more than once: keep the first copy, delete the rest'
+        required: false
+        default: ''
       audio_test:
         description: 'true = only list licensed music the Audio API offers (posts nothing)'
         required: false
@@ -51,6 +55,7 @@ jobs:
           ONLY_ID: ${{ github.event.inputs.only_id }}
           DRY_RUN: ${{ github.event.inputs.dry_run }}
           AUDIO_TEST: ${{ github.event.inputs.audio_test }}
+          DELETE_DUPES: ${{ github.event.inputs.delete_dupes }}
         run: python insta/post.py
       - name: Save posted log
         if: always()
