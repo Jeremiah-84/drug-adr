@@ -2,16 +2,14 @@ name: Instagram auto-post
 
 on:
   schedule:
-    # GitHub starts scheduled runs late (often 1-5 h) or skips them, so each slot
-    # gets many tries. posted.json stops double posts; a set is due only within
-    # WINDOW_H (6h) after its time, so early runs do nothing.
-    - cron: '35,55 11 * * *'     # from 20:35 KST (weekday evening slot)
-    - cron: '17,37,57 12 * * *'
-    - cron: '17,47 13 * * *'
-    - cron: '17,47 14 * * *'
-    - cron: '5,25,45 1 * * *'    # from 10:05 KST (weekend morning slot)
-    - cron: '7,37 2 * * *'
-    - cron: '7,37 3 * * *'
+    # Posting time is 18:00 KST every day. A Claude scheduled task also starts
+    # this workflow at 18:02 KST (GitHub's own cron often runs late or not at
+    # all). These crons are the backup. posted.json and the account check stop
+    # double posts; a set is due only within WINDOW_H (6h) after its time.
+    - cron: '5,35 9 * * *'       # from 18:05 KST
+    - cron: '7,37 10 * * *'
+    - cron: '7,37 11 * * *'
+    - cron: '7,37 12 * * *'
   workflow_dispatch:
     inputs:
       only_id:
