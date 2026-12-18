@@ -2,7 +2,7 @@
 // Everything runs on this device. Photos are read here and never uploaded.
 import { ALIAS_EN, ALIAS_KO, PROB_EN } from './probs';
 import type { Level } from './data';
-import { SITE } from './native';
+import { SITE, hasNativeReader, nativeReadText, type TextLine } from './native';
 
 const DATA = SITE + 'data/';
 const VENDOR = '../vendor/';
@@ -232,11 +232,17 @@ async function decode(file: Blob): Promise<Src> {
   try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
 }
-/** Grey, slightly contrasted copy of the picture whose long side is `max` px (shrinks or grows). */
-function sized(src: Src, max: number, grow = false): HTMLCanvasElement {
-  const w0 = src.width, h0 = src.height, k0 = max / Math.max(w0, h0), k = grow ? k0 : Math.min(1, k0), c = document.createElement('canvas');
+/** Part of the picture to read, as fractions of its height (top, bottom): the scan frame plus a margin. */
+export type Band = [number, number];
+/**
+ * Copy of the picture whose long side is `max` px (shrinks, or grows with `grow`), cut to `band`.
+ * Grey and slightly contrasted for the web reader; `color` keeps it as it is for the phone's reader.
+ */
+function sized(src: Src, max: number, grow = false, band?: Band, color = false): HTMLCanvasElement {
+  const y0 = band ? Math.round(src.height * band[0]) : 0, hh = band ? Math.round(src.height * (band[1] - band[0])) : src.height;
+  const w0 = src.width, h0 = hh, k0 = max / Math.max(w0, h0), k = grow ? k0 : Math.min(1, k0), c = document.createElement('canvas');
   c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
-  const g = c.getContext('2d')!; g.filter = 'grayscale(1) contrast(1.3)'; g.drawImage(src, 0, 0, c.width, c.height);
+  const g = c.getContext('2d')!; if (!color) g.filter = 'grayscale(1) contrast(1.3)'; g.drawImage(src, 0, y0, w0, h0, 0, 0, c.width, c.height);
   return c;
 }
 export async function photoCanvas(file: Blob, max: number): Promise<HTMLCanvasElement> {
@@ -266,28 +272,55 @@ function ocrWorker(): Promise<TessWorker> {
   }
   return ocrW;
 }
-/** Start loading the text reader early (camera screen opened, photo picker opened). */
-export const warmOcr = () => { ocrWorker().catch(() => {}); };
+/** Start loading the text reader early (camera screen opened, photo picker opened). The app has its own. */
+export const warmOcr = () => { if (!hasNativeReader()) ocrWorker().catch(() => {}); };
+
+/**
+ * Put the phone reader's lines back into rows as they sit on the paper. It reads a table column by
+ * column, so a medicine name and its "1 3 7" (dose, times a day, days) would land on different lines;
+ * lines whose middles are at the same height are joined left to right.
+ */
+export function rowsText(lines: TextLine[]): string {
+  const boxed = lines.filter(l => l.t && l.h && l.y !== undefined && l.x !== undefined) as Required<TextLine>[];
+  const rows: { cy: number; h: number; items: Required<TextLine>[] }[] = [];
+  for (const l of [...boxed].sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2))) {
+    const cy = l.y + l.h / 2, row = rows.find(r => Math.abs(r.cy - cy) < Math.min(r.h, l.h) * 0.55);
+    if (row) { row.items.push(l); row.cy = (row.cy * (row.items.length - 1) + cy) / row.items.length; row.h = Math.max(row.h, l.h); }
+    else rows.push({ cy, h: l.h, items: [l] });
+  }
+  return rows.sort((a, b) => a.cy - b.cy).map(r => r.items.sort((a, b) => a.x - b.x).map(l => l.t).join(' ')).join('\n');
+}
 
 /**
  * Read the text in a photo (prescription, pill bag) on this device.
+ * In the app, Android's own text reader does it in a second or so. On the web, Tesseract reads it:
  * Tesseract reads best when letters are about 20 px tall, which depends on how close the photo was
- * taken. The first pass uses the size that suits a normal photo of a prescription; only when that
- * pass is unsure (low confidence or no medicine found) are larger and smaller copies tried, and the
- * best reading wins.
+ * taken. The first pass uses the size that suits a normal photo of a prescription; a second size is
+ * tried only when the first finds nothing (each pass takes several seconds on a phone).
+ * `band` cuts the photo to the scan frame (plus a margin), so there is less to read.
  */
-export async function ocr(img: Blob | HTMLCanvasElement, onProgress: (p: number) => void, score: (text: string) => number = () => 1): Promise<string> {
+export async function ocr(img: Blob | HTMLCanvasElement, onProgress: (p: number) => void, score: (text: string) => number = () => 1, band?: Band): Promise<string> {
+  const src = img instanceof HTMLCanvasElement ? img : await decode(img);
+  if (hasNativeReader()) {
+    onProgress(40);
+    const r = await nativeReadText(sized(src, 3000, false, undefined, true));
+    if (r) {
+      onProgress(100);
+      // Rows first (name and numbers together), then the reader's own order (keeps wrapped names whole).
+      const rows = rowsText(r.lines);
+      return rows ? rows + '\n\n' + r.text : r.text;
+    }
+  }
   const w = await ocrWorker();
   ocrProg = onProgress;
-  const src = img instanceof HTMLCanvasElement ? img : await decode(img);
-  const long = Math.max(src.width, src.height);
-  const sizes = [Math.min(long, 1700), long > 2000 ? 2400 : Math.min(2400, Math.round(long * 1.4)), 1150].filter((v, i, a) => a.indexOf(v) === i);
+  const long = Math.max(src.width, band ? src.height * (band[1] - band[0]) : src.height);
+  const sizes = [Math.min(long, 1700), Math.min(2400, Math.round(Math.max(long, 1700) * 1.4))].filter((v, i, a) => a.indexOf(v) === i);
   let best = { text: '', s: -1, conf: -1 };
   for (const [i, size] of sizes.entries()) {
-    const { data } = await w.recognize(sized(src, size, i === 1));
+    const { data } = await w.recognize(sized(src, size, i === 1, band));
     const text = (data && data.text) || '', conf = data?.confidence || 0, s = score(text);
     if (s > best.s || (s === best.s && conf > best.conf)) best = { text, s, conf };
-    if (s > 0 && conf >= 86) break;
+    if (s > 0) break;
   }
   return best.text;
 }
