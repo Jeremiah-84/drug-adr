@@ -254,7 +254,7 @@ export async function photoCanvas(file: Blob, max: number): Promise<HTMLCanvasEl
   return sized(await decode(file), max);
 }
 
-type TessWorker = { recognize: (img: HTMLCanvasElement) => Promise<{ data: { text: string; confidence: number } }>; setParameters: (p: Record<string, string>) => Promise<unknown> };
+type TessWorker = { recognize: (img: HTMLCanvasElement) => Promise<{ data: { text: string; confidence: number } }>; setParameters: (p: Record<string, string>) => Promise<unknown>; terminate?: () => Promise<unknown> };
 let ocrW: Promise<TessWorker> | null = null;
 let ocrProg: (p: number) => void = () => {};
 function ocrWorker(): Promise<TessWorker> {
@@ -319,14 +319,23 @@ export async function ocr(img: Blob | HTMLCanvasElement, onProgress: (p: number)
   const w = await ocrWorker();
   ocrProg = onProgress;
   const long = Math.max(src.width, band ? src.height * (band[1] - band[0]) : src.height);
-  const sizes = [Math.min(long, 1700), Math.min(2400, Math.round(Math.max(long, 1700) * 1.4))].filter((v, i, a) => a.indexOf(v) === i);
+  // First pass: automatic page layout at the usual size. If that finds nothing, read again larger and
+  // as scattered text (mode 11), which keeps the cells of a prescription table that mode 3 drops.
+  const passes: [number, string][] = [[Math.min(long, 1700), '3'], [Math.min(2400, Math.round(Math.max(long, 1700) * 1.4)), '11']];
   let best = { text: '', s: -1, conf: -1 };
-  for (const [i, size] of sizes.entries()) {
-    const { data } = await timeout(w.recognize(sized(src, size, i === 1, band)), 90000);
-    const text = (data && data.text) || '', conf = data?.confidence || 0, s = score(text);
-    if (s > best.s || (s === best.s && conf > best.conf)) best = { text, s, conf };
-    if (s > 0) break;
-  }
+  try {
+    for (const [i, [size, psm]] of passes.entries()) {
+      await w.setParameters({ tessedit_pageseg_mode: psm });
+      const { data } = await timeout(w.recognize(sized(src, size, i === 1, band)), 90000);
+      const text = (data && data.text) || '', conf = data?.confidence || 0, s = score(text);
+      if (s > best.s || (s === best.s && conf > best.conf)) best = { text, s, conf };
+      if (s > 0) break;
+    }
+  } catch (e) {
+    // A stuck reader is thrown away, so the next photo starts with a fresh one.
+    if ((e as Error)?.message === 'timeout') { ocrW = null; w.terminate?.().catch(() => {}); }
+    throw e;
+  } finally { if (ocrW) await w.setParameters({ tessedit_pageseg_mode: '3' }).catch(() => {}); }
   return best.text;
 }
 
