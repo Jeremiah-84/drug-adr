@@ -1,13 +1,36 @@
 // Differences between the web app (/drug-adr/m/ on GitHub Pages) and the Android app (Capacitor).
 // The Android app carries its own copy of the screens and the OCR/barcode engines, but drug data,
 // the daily page, the ad page and the info pages still come from the website.
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { SlotKey } from './data';
 
 export const IS_NATIVE = Capacitor.isNativePlatform();
 /** Root of the website: relative on the web, absolute inside the app. */
 export const SITE = IS_NATIVE ? 'https://jeremiah-84.github.io/drug-adr/' : '../';
+
+/* ── Text reader for the camera ──────────────────────────────────────────────────────────────
+   In the app, photos are read by Android's own on-device text reader (ML Kit, Korean model inside
+   the app): a second or so, and much better with Korean than the web reader. Nothing is uploaded.
+   On the web, or in an older app without it, the web reader (Tesseract) is used instead. */
+export type TextLine = { t: string; x?: number; y?: number; w?: number; h?: number };
+const TextReader = registerPlugin<{ read(o: { image: string }): Promise<{ text: string; lines: TextLine[] }> }>('TextReader');
+let readerMissing = false;
+export const hasNativeReader = () => IS_NATIVE && !readerMissing;
+/** Read a picture with the phone's text reader. Null when there is none (web, older app) or it failed. */
+export async function nativeReadText(c: HTMLCanvasElement): Promise<{ text: string; lines: TextLine[] } | null> {
+  if (!hasNativeReader()) return null;
+  try {
+    const r = await Promise.race([
+      TextReader.read({ image: c.toDataURL('image/jpeg', 0.92) }),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 30000)),
+    ]);
+    return { text: r.text || '', lines: Array.isArray(r.lines) ? r.lines : [] };
+  } catch (e) {
+    if (/not implemented|unimplemented/i.test(String((e as { code?: string; message?: string })?.code || (e as Error)?.message || ''))) readerMissing = true;
+    return null;
+  }
+}
 
 /** Status bar icons dark on the light theme, light on the dark theme. */
 export function nativeBars(dark: boolean) {

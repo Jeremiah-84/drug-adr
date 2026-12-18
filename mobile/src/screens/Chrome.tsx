@@ -4,7 +4,8 @@ import { SITE } from '../native';
 import { dayKey, useApp, type ScanMode } from '../state';
 import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
 import { readScore, readSheet } from '../checkup';
-import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr } from '../real';
+import { hasNativeReader } from '../native';
+import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr, type Band } from '../real';
 
 const MODES: Record<ScanMode, [string, string]> = {
   rx: ['처방전·약봉투', '처방전이나 약봉투의 글자가 네모 안에 들어오게 비춰주세요'],
@@ -31,6 +32,7 @@ export function ScanOverlay() {
   const [, hint] = MODES[s.mode];
   const video = useRef<HTMLVideoElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const frameEl = useRef<HTMLDivElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState('');
@@ -45,7 +47,8 @@ export function ScanOverlay() {
   useEffect(() => () => { if (still) URL.revokeObjectURL(still); }, [still]);
 
   // Start loading the text reader as soon as the scan screen opens.
-  useEffect(() => { if (s.mode === 'rx' || s.mode === 'hc') warmOcr(); }, [s.mode]);
+  // The medicine list comes from the website: start fetching it now too.
+  useEffect(() => { if (s.mode === 'rx' || s.mode === 'hc') { warmOcr(); if (s.mode === 'rx') loadIndex().catch(() => {}); } }, [s.mode]);
   // The 검진표 camera is a one-off: the scan button in the tab bar opens the usual modes again.
   useEffect(() => () => set(x => (x.mode === 'hc' ? { mode: 'rx' } : {})), [set]);
 
@@ -101,14 +104,20 @@ export function ScanOverlay() {
   }, [s.mode, live]);
 
   /** Read the text; when the first picture gives no medicine, try the backup picture (a still video frame). */
-  const readText = async (img: Blob | HTMLCanvasElement, kind: 'rx' | 'photo', backup?: HTMLCanvasElement) => {
-    setBusy(L('글자 읽기 준비 중… 처음 한 번은 조금 걸려요'));
-    if (s.mode === 'hc') { readSheetPhoto(img, backup); return; }
+  const readText = async (img: Blob | HTMLCanvasElement, kind: 'rx' | 'photo', backup?: HTMLCanvasElement, band?: Band) => {
+    setBusy(hasNativeReader() ? L('글자를 읽는 중…') : L('글자 읽기 준비 중… 처음 한 번은 조금 걸려요'));
+    if (s.mode === 'hc') { readSheetPhoto(img, backup, band); return; }
+    // Medicine list (from the website) and reading run side by side.
+    const idx = loadIndex();
+    idx.catch(() => {});
     try {
-      await loadIndex();
       const prog = (p: number) => setBusy(F('글자를 읽는 중… {0}%', p)), score = (t: string) => findInText(t).length;
-      let text = await ocr(img, prog, score);
-      if (!findInText(text).length && backup) { setBusy(L('한 번 더 읽어 보는 중…')); text = await ocr(backup, prog, score); }
+      // The phone's reader is quick and reads once, so it need not wait for the list; the web reader
+      // uses the list to decide whether to try a second size.
+      const first = hasNativeReader() ? await ocr(img, prog, () => 1, band) : null;
+      try { await idx; } catch { setBusy(L('약 목록을 받지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요')); camOn(); return; }
+      let text = first ?? await ocr(img, prog, score, band);
+      if (!findInText(text).length && backup) { setBusy(L('한 번 더 읽어 보는 중…')); text = await ocr(backup, prog, score, band); }
       setBusy('');
       const found = readDosing(text, findInText(text));
       if (!found.length) camOn();
@@ -117,11 +126,11 @@ export function ScanOverlay() {
   };
 
   /** 건강검진표: read the numbers and open the check-and-fix page (even with nothing found, to type them in). */
-  const readSheetPhoto = async (img: Blob | HTMLCanvasElement, backup?: HTMLCanvasElement) => {
+  const readSheetPhoto = async (img: Blob | HTMLCanvasElement, backup?: HTMLCanvasElement, band?: Band) => {
     try {
       const prog = (p: number) => setBusy(F('글자를 읽는 중… {0}%', p));
-      let text = await ocr(img, prog, readScore);
-      if (readScore(text) < 3 && backup) { setBusy(L('한 번 더 읽어 보는 중…')); const t2 = await ocr(backup, prog, readScore); if (readScore(t2) > readScore(text)) text = t2; }
+      let text = await ocr(img, prog, readScore, band);
+      if (readScore(text) < 3 && backup) { setBusy(L('한 번 더 읽어 보는 중…')); const t2 = await ocr(backup, prog, readScore, band); if (readScore(t2) > readScore(text)) text = t2; }
       setBusy('');
       const r = readSheet(text);
       if (navigator.vibrate) navigator.vibrate(60);
@@ -141,6 +150,22 @@ export function ScanOverlay() {
     return c;
   };
 
+  /**
+   * Which rows of the camera picture sit inside the gold frame, as fractions of its height, with a
+   * margin for a hand that is not quite lined up. The video fills the screen (cut at the sides or
+   * top and bottom), so screen rows map to picture rows through that fit. The whole width is kept:
+   * a full photo is often wider than the video, but the same height.
+   */
+  const frameBand = (): Band | undefined => {
+    const v = video.current, f = frameEl.current;
+    if (!v || !f || !v.videoWidth || !v.videoHeight) return undefined;
+    const vb = v.getBoundingClientRect(), fb = f.getBoundingClientRect();
+    const k = Math.max(vb.width / v.videoWidth, vb.height / v.videoHeight), shownH = v.videoHeight * k, top = vb.top + (vb.height - shownH) / 2;
+    const y0 = (fb.top - top) / shownH, y1 = (fb.bottom - top) / shownH, m = 0.1;
+    const band: Band = [Math.max(0, y0 - m), Math.min(1, y1 + m)];
+    return band[1] - band[0] < 0.9 && band[1] - band[0] > 0.2 ? band : undefined;
+  };
+
   const shutter = async () => {
     if (busy && !/다시|등록/.test(busy)) return;
     if (s.mode === 'pill') { go('pill'); return; }
@@ -152,8 +177,9 @@ export function ScanOverlay() {
       // The sharpest of a few video frames is the backup (a hand that is still moving blurs one frame).
       const frame = await sharpest(c, grab);
       const photo = await takePhoto(stream.current).then(b => (b ? upright(b, frame) : null));
+      const band = frameBand();
       setStill(frame.toDataURL('image/jpeg', 0.7)); camOff();
-      readText(photo || frame, 'rx', photo ? frame : undefined); return;
+      readText(photo || frame, 'rx', photo ? frame : undefined, band); return;
     }
     try { const d = await barcodeDetector(); const r = await d.detect(c); let ok: boolean | 'said' = false; for (const b of r) { const x = await found(b.rawValue, b.format); if (x === true) { ok = true; break; } if (x) ok = x; } if (!ok) setBusy(L('바코드를 찾지 못했어요. 조금 더 가까이 비춰 주세요')); }
     catch { setBusy(L('바코드를 찾지 못했어요. 조금 더 가까이 비춰 주세요')); }
@@ -211,7 +237,7 @@ export function ScanOverlay() {
         <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>{s.mode === 'hc' ? L('검진표') : 'SCAN'}</span>
         <button aria-label={L('잘 찍는 방법')} onClick={() => setGuide(true)} className="serif" style={{ ...circle, fontSize: 19, fontWeight: 600, color: '#facb8d' }}>?</button>
       </div>
-      <div style={{ position: 'absolute', ...fr, pointerEvents: 'none', transition: 'all .35s ease', border: '1px solid rgba(225,173,102,.25)' }}>
+      <div ref={frameEl} style={{ position: 'absolute', ...fr, pointerEvents: 'none', transition: 'all .35s ease', border: '1px solid rgba(225,173,102,.25)' }}>
         <span style={corner({ left: -1, top: -1, borderLeft: gold, borderTop: gold })} />
         <span style={corner({ right: -1, top: -1, borderRight: gold, borderTop: gold })} />
         <span style={corner({ left: -1, bottom: -1, borderLeft: gold, borderBottom: gold })} />
