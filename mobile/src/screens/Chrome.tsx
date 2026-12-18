@@ -4,6 +4,7 @@ import { SITE } from '../native';
 import { dayKey, useApp, type ScanMode } from '../state';
 import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
 import { readScore, readSheet } from '../checkup';
+import { hasNativeReader } from '../native';
 import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr, type Band } from '../real';
 
 const MODES: Record<ScanMode, [string, string]> = {
@@ -46,7 +47,8 @@ export function ScanOverlay() {
   useEffect(() => () => { if (still) URL.revokeObjectURL(still); }, [still]);
 
   // Start loading the text reader as soon as the scan screen opens.
-  useEffect(() => { if (s.mode === 'rx' || s.mode === 'hc') warmOcr(); }, [s.mode]);
+  // The medicine list comes from the website: start fetching it now too.
+  useEffect(() => { if (s.mode === 'rx' || s.mode === 'hc') { warmOcr(); if (s.mode === 'rx') loadIndex().catch(() => {}); } }, [s.mode]);
   // The 검진표 camera is a one-off: the scan button in the tab bar opens the usual modes again.
   useEffect(() => () => set(x => (x.mode === 'hc' ? { mode: 'rx' } : {})), [set]);
 
@@ -103,12 +105,18 @@ export function ScanOverlay() {
 
   /** Read the text; when the first picture gives no medicine, try the backup picture (a still video frame). */
   const readText = async (img: Blob | HTMLCanvasElement, kind: 'rx' | 'photo', backup?: HTMLCanvasElement, band?: Band) => {
-    setBusy(L('글자 읽기 준비 중… 처음 한 번은 조금 걸려요'));
+    setBusy(hasNativeReader() ? L('글자를 읽는 중…') : L('글자 읽기 준비 중… 처음 한 번은 조금 걸려요'));
     if (s.mode === 'hc') { readSheetPhoto(img, backup, band); return; }
+    // Medicine list (from the website) and reading run side by side.
+    const idx = loadIndex();
+    idx.catch(() => {});
     try {
-      await loadIndex();
       const prog = (p: number) => setBusy(F('글자를 읽는 중… {0}%', p)), score = (t: string) => findInText(t).length;
-      let text = await ocr(img, prog, score, band);
+      // The phone's reader is quick and reads once, so it need not wait for the list; the web reader
+      // uses the list to decide whether to try a second size.
+      const first = hasNativeReader() ? await ocr(img, prog, () => 1, band) : null;
+      try { await idx; } catch { setBusy(L('약 목록을 받지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요')); camOn(); return; }
+      let text = first ?? await ocr(img, prog, score, band);
       if (!findInText(text).length && backup) { setBusy(L('한 번 더 읽어 보는 중…')); text = await ocr(backup, prog, score, band); }
       setBusy('');
       const found = readDosing(text, findInText(text));

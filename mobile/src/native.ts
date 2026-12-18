@@ -21,7 +21,10 @@ export const hasNativeReader = () => IS_NATIVE && !readerMissing;
 export async function nativeReadText(c: HTMLCanvasElement): Promise<{ text: string; lines: TextLine[] } | null> {
   if (!hasNativeReader()) return null;
   try {
-    const r = await TextReader.read({ image: c.toDataURL('image/jpeg', 0.92) });
+    const r = await Promise.race([
+      TextReader.read({ image: c.toDataURL('image/jpeg', 0.92) }),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 30000)),
+    ]);
     return { text: r.text || '', lines: Array.isArray(r.lines) ? r.lines : [] };
   } catch (e) {
     if (/not implemented|unimplemented/i.test(String((e as { code?: string; message?: string })?.code || (e as Error)?.message || ''))) readerMissing = true;

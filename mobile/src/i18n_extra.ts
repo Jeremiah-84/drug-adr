@@ -272,6 +272,8 @@ export const EXTRA: Record<string, [string, string, string]> = {
   '이 QR에서는 약을 찾지 못했어요': ['No medicine found in this QR code', '未能从此二维码中找到药品', 'このQRから薬は見つかりませんでした'],
   'QR 코드': ['QR code', '二维码', 'QRコード'],
   'QR': ['QR', '二维码', 'QR'],
+  '글자를 읽는 중…': ['Reading the text…', '正在识别文字…', '文字を読み取り中…'],
+  '약 목록을 받지 못했어요. 인터넷 연결을 확인하고 다시 찍어 주세요': ['Could not download the medicine list. Check your internet connection and take the photo again', '未能下载药品列表。请检查网络连接后重新拍摄', '薬の一覧を受け取れませんでした。インターネット接続を確認して、もう一度撮ってください'],
   '한 번 더 읽어 보는 중…': ['Reading once more…', '再识别一次…', 'もう一度読み取り中…'],
   '잘못 눌렀다면 복약 기록 고치기': ['Pressed by mistake? Edit the dose log', '按错了？修改服药记录', '押し間違えたら服薬記録を修正'],
   '날짜별 복약 기록': ['Dose log by day', '按日期的服药记录', '日付別の服薬記録'],

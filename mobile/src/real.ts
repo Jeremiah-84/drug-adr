@@ -25,7 +25,9 @@ let prods: { name: string; n: string; ids: string[]; form: string[] | null }[] =
 
 export function loadIndex(): Promise<Index> {
   if (!indexP) {
-    indexP = fetch(DATA + 'index.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((D: Index) => {
+    // Give up after a while on a bad connection, so the camera screen can say so instead of waiting forever.
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+    indexP = fetch(DATA + 'index.json', { cache: 'no-cache', signal: ac.signal }).finally(() => clearTimeout(t)).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((D: Index) => {
       byId = Object.fromEntries(D.drugs.map(d => [d.id, d]));
       prods = Object.entries(D.products || {}).map(([name, ids]) => ({ name, n: norm(name), ids, form: D.pform?.[name] ? D.pform[name].split('·') : null }));
       for (const p of D.problems) {
@@ -224,6 +226,9 @@ export const probName = (D: Index | null, id: string, lang: string) => {
 
 // --- Camera helpers -------------------------------------------------------------------------
 
+/** Rejects when `p` has not settled within `ms`, so a stuck step ends with a message. */
+export const timeout = <T,>(p: Promise<T>, ms: number): Promise<T> =>
+  new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 const loadScript = (src: string) => new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(); s.onerror = () => no(new Error(src)); document.head.appendChild(s); });
 const here = (p: string) => new URL(p, location.href).href;
 
@@ -259,10 +264,10 @@ function ocrWorker(): Promise<TessWorker> {
       if (!w.Tesseract) await loadScript(VENDOR + 'ocr/tesseract.min.js');
       // Korean only: product names on prescriptions and pill bags are Korean, and leaving out
       // the English model makes loading and reading noticeably quicker.
-      const wk = await w.Tesseract!.createWorker(['kor'], 1, {
+      const wk = await timeout(w.Tesseract!.createWorker(['kor'], 1, {
         workerPath: here(VENDOR + 'ocr/worker.min.js'), corePath: here(VENDOR + 'ocr/'), langPath: here(VENDOR + 'ocr/'), gzip: true,
         logger: (m: { status: string; progress?: number }) => { if (m.status === 'recognizing text') ocrProg(Math.round((m.progress || 0) * 100)); },
-      });
+      }), 60000);
       // Automatic page layout (Tesseract's mode 3). tesseract.js defaults to "one block of text",
       // which loses most lines of a prescription table.
       await wk.setParameters({ tessedit_pageseg_mode: '3' });
@@ -317,7 +322,7 @@ export async function ocr(img: Blob | HTMLCanvasElement, onProgress: (p: number)
   const sizes = [Math.min(long, 1700), Math.min(2400, Math.round(Math.max(long, 1700) * 1.4))].filter((v, i, a) => a.indexOf(v) === i);
   let best = { text: '', s: -1, conf: -1 };
   for (const [i, size] of sizes.entries()) {
-    const { data } = await w.recognize(sized(src, size, i === 1, band));
+    const { data } = await timeout(w.recognize(sized(src, size, i === 1, band)), 90000);
     const text = (data && data.text) || '', conf = data?.confidence || 0, s = score(text);
     if (s > best.s || (s === best.s && conf > best.conf)) best = { text, s, conf };
     if (s > 0) break;
