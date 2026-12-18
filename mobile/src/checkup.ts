@@ -239,7 +239,9 @@ export function readSheet(text: string): Read {
     if (!sure || x < it.ok[0] || x > it.ok[1]) unsure.add(k);
   };
   for (const raw of text.split(/\n/)) {
-    const line = raw.replace(/\s+/g, '').toLowerCase();
+    // Spaces go, except between two numbers: the phone's reader puts a row's cells on one line
+    // ("혈색소 15 153"), and joining them would make 15153.
+    const line = raw.toLowerCase().replace(/\s+/g, (m: string, i: number, str: string) => (isD(str[i - 1]) && isD(str[i + m.length]) ? ' ' : ''));
     if (!line) continue;
     for (const [k, re] of LABELS) {
       const m = line.match(re);
@@ -258,8 +260,13 @@ export function readSheet(text: string): Read {
         const it = ITEM[k];
         const n = nums(rest);
         // First number that a real sheet could hold; reference columns come after the result.
-        const good = n.find(x => x >= it.ok[0] && x <= it.ok[1]);
-        put(k, good ?? n[0], good !== undefined && good === n[0]);
+        const fits = (x: number) => x >= it.ok[0] && x <= it.ok[1];
+        const good = n.find(fits);
+        // A number the reader split in two ("1 85" for 185): join neighbours when no single number fits.
+        const ws = good === undefined ? (digits(rest).match(/\d+(?:\.\d+)?/g) || []) : [];
+        const joined = ws.slice(1).map((w, i) => ws[i] + w).filter(x => !ws[0].includes('.') && /^\d+(\.\d+)?$/.test(x)).map(Number).find(fits);
+        if (good === undefined && joined !== undefined) put(k, joined, false);
+        else put(k, good ?? n[0], good !== undefined && good === n[0]);
       }
       break;
     }
