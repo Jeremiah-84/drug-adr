@@ -35,6 +35,8 @@ def section_text(nb):
                 out.append(("p", re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", cdata))).strip()))
     return out
 
+_FWD_OK = re.compile(r"\s*($|[|),.;*\d]|보고|발생|나타|관찰|있|일어|생기|생길|보이|보였|인정|확인)")
+
 def _freq_before(text, pos, default):
     best = None
     for rx, score, label in FREQ:
@@ -43,10 +45,16 @@ def _freq_before(text, pos, default):
                 best = (m.start(), score, label)
     if best:
         return best[1], best[2]
+    # 앞에 빈도 표현이 없을 때만 뒤를 봄. 단, "두통이 흔하게 나타났다"처럼 빈도 뒤에 서술어·문장부호가
+    # 올 때만 앞 증상에 붙임. "어지럼, 서맥, 흔하게 TSH 증가"의 「흔하게」는 뒤 항목(TSH 증가)만 꾸밈.
     tail = re.split(r"[.]\s", text[pos:pos + 120])[0]
+    first = None
     for rx, score, label in FREQ:
-        if re.search(rx, tail):
-            return score, label
+        m = re.search(rx, tail)
+        if m and (first is None or m.start() < first[0]):
+            first = (m.start(), m.end(), score, label)
+    if first and ("|" in tail[:first[0]] or _FWD_OK.match(tail[first[1]:])):  # 표: 다음 칸의 빈도는 그 행 항목의 빈도
+        return first[2], first[3]
     return default
 
 def _pct_near(text, pos, kind):
