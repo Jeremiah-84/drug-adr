@@ -43,5 +43,11 @@
   "at": "2026-12-18T09:03:57+00:00",
   "found_on_account": true,
   "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
+ },
+ "1219-facial-palsy": {
+  "media_id": "18153232333602727",
+  "at": "2026-12-19T09:04:03+00:00",
+  "found_on_account": true,
+  "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
  }
 }
