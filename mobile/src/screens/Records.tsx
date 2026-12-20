@@ -20,7 +20,7 @@ export function History() {
   const labels = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return DAYS[d.getDay()]; });
   return (
     <div className="page" style={{ paddingTop: 16, gap: 22 }}>
-      <Heading eyebrow="RECORDS" title={t.records} />
+      <Heading me eyebrow="RECORDS" title={t.records} />
       <button onClick={() => go('report')}
         className="tap mcard" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, padding: 20, textAlign: 'left' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

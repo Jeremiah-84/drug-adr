@@ -50,7 +50,7 @@ function Intro() {
   const type = () => { set({ hcDraft: { date: dayKey(), sex: 'm', v: {}, unsure: [] } }); go('hcedit'); };
   return (
     <div className="page">
-      <Heading eyebrow="HEALTH CHECKUP" title={L('건강검진')} sub={s.members.length > 1 ? who(me) : undefined} />
+      <Heading me eyebrow="HEALTH CHECKUP" title={L('건강검진')} sub={s.members.length > 1 ? who(me) : undefined} />
       <div className="mcard col" style={{ gap: 12 }}>
         <span className="kicker">{L('검진표 보기')}</span>
         <span className="title" style={{ fontSize: 20 }}>{L('받은 결과표를 찍어 주세요.')}<br />{L('숫자를 읽어서 정리해 드려요.')}</span>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import type { Screen } from '../config';
 import { SITE } from '../native';
 import { dayKey, useApp, type ScanMode } from '../state';
-import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
+import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, X, Zap } from '../icons';
 import { readScore, readSheet } from '../checkup';
 import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr } from '../real';
 
@@ -418,12 +418,12 @@ const NAV = [
   { k: 'scan', l: '스캔', Icon: ScanLine },
   { k: 'checkup', l: '검진', Icon: ClipboardList },
   { k: 'search', l: '내 약', Icon: PillIcon },
-  { k: 'my', l: '마이', Icon: User },
 ] as const;
+// 마이 is reached from the 「나」 button at the top of each tab page, so the scan button sits in the middle.
 const TAB_OF: Partial<Record<Screen, Screen>> = {
   home: 'home', results: 'home', detail: 'search', symptom: 'home', schedule: 'home', vitals: 'home', pill: 'home', today: 'home', puzzle: 'home', xword: 'home',
   checkup: 'checkup', hcedit: 'checkup', hcitem: 'checkup', hcsum: 'checkup',
-  pharmacy: 'my', history: 'history', report: 'history', doselog: 'history', search: 'search', my: 'my', family: 'my',
+  history: 'history', report: 'history', doselog: 'history', search: 'search',
 };
 
 export function BottomNav() {
