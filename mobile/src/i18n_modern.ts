@@ -1,5 +1,7 @@
 // Strings added with the modern (design C) home screen. Korean → [en, zh, ja].
 export const MODERN: Record<string, [string, string, string]> = {
+  '만든 곳': ['Made by', '开发者', '制作'],
+  'Lamplit 홈페이지 열기': ['Open the Lamplit homepage', '打开 Lamplit 主页', 'Lamplit のホームページを開く'],
   '기록 고치기': ['Fix records', '修改记录', '記録を直す'],
   '기록 시간 지남': ['time passed', '已过记录时间', '記録時間を過ぎました'],
   '오늘의 페이지': ["Today's page", '今日一页', '今日のページ'],

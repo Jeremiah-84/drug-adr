@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IS_NATIVE, SITE, nativeAllowed } from '../native';
+import { IS_NATIVE, SITE, nativeAllowed, openLamplit } from '../native';
 import { LANGS, type Lang } from '../i18n';
 import { adherence, slotViews } from '../derive';
 import { newMember, showNote, useApp, type Role, type TextSize, type Theme } from '../state';
@@ -30,7 +30,7 @@ export function LangButton() {
 
 /** App build number shown in 마이 so we can tell whether a phone has the latest version.
  *  Keep it equal to the number in public/sw.js's cache name. */
-const APP_BUILD = 40;
+const APP_BUILD = 41;
 
 export function My() {
   const { s, me, set, go, tab, flash, t, L, F } = useApp();
@@ -70,6 +70,7 @@ export function My() {
     { t: '온보딩 다시 보기', v: '', go: () => set({ stack: ['onboarding'], onb: 0 }) },
     { t: '의료진용 웹 버전', v: '', go: () => { location.href = SITE + 'index.html'; } },
     { t: '개인정보 처리방침', v: '', go: () => { location.href = SITE + 'privacy.html'; } },
+    { t: '만든 곳', v: 'Lamplit', go: openLamplit },
   ];
   const role = s.role || 'patient';
   return (
