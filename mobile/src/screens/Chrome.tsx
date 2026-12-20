@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import type { Screen } from '../config';
 import { SITE } from '../native';
 import { dayKey, useApp, type ScanMode } from '../state';
-import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, User, X, Zap } from '../icons';
+import { BookOpen, ClipboardList, House, Pill as PillIcon, ScanLine, X, Zap } from '../icons';
 import { readScore, readSheet } from '../checkup';
 import { barcodeDetector, code13, findInText, loadIndex, ocr, photoCanvas, readCode, readDosing, warmOcr } from '../real';
 
@@ -208,7 +208,7 @@ export function ScanOverlay() {
       {ring && <span key={ring.k} className="focus-ring" style={{ left: ring.x - 32, top: ring.y - 32 }} />}
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'calc(var(--ms-top) + 8px) 22px 0' }}>
         <button aria-label="Close" onClick={back} style={circle}><X /></button>
-        <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>{s.mode === 'hc' ? L('검진표') : 'SCAN'}</span>
+        <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>{s.mode === 'hc' ? L('검진표') : L('스캔')}</span>
         <button aria-label={L('잘 찍는 방법')} onClick={() => setGuide(true)} className="serif" style={{ ...circle, fontSize: 19, fontWeight: 600, color: '#facb8d' }}>?</button>
       </div>
       <div style={{ position: 'absolute', ...fr, pointerEvents: 'none', transition: 'all .35s ease', border: '1px solid rgba(225,173,102,.25)' }}>
@@ -287,7 +287,6 @@ function ScanGuide({ mode, onClose }: { mode: ScanMode; onClose: () => void }) {
   return (
     <div className="scan-guide" role="dialog" aria-modal="true" aria-label={L('잘 찍는 방법')} onClick={onClose}>
       <div className="scan-guide-card" onClick={e => e.stopPropagation()}>
-        <span className="g" style={{ letterSpacing: '.28em', fontSize: 12, color: '#e1ad66', fontWeight: 700 }}>HOW TO SCAN</span>
         <span className="serif" style={{ fontSize: 21, fontWeight: 600 }}>{L('이렇게 찍으면 잘 읽어요')}</span>
         <ol className="scan-guide-list">
           {tips.map(([h, b], i) => (
@@ -418,12 +417,12 @@ const NAV = [
   { k: 'scan', l: '스캔', Icon: ScanLine },
   { k: 'checkup', l: '검진', Icon: ClipboardList },
   { k: 'search', l: '내 약', Icon: PillIcon },
-  { k: 'my', l: '마이', Icon: User },
 ] as const;
+// 마이 is reached from the 「나」 button at the top of each tab page, so the scan button sits in the middle.
 const TAB_OF: Partial<Record<Screen, Screen>> = {
   home: 'home', results: 'home', detail: 'search', symptom: 'home', schedule: 'home', vitals: 'home', pill: 'home', today: 'home', puzzle: 'home', xword: 'home',
   checkup: 'checkup', hcedit: 'checkup', hcitem: 'checkup', hcsum: 'checkup',
-  pharmacy: 'my', history: 'history', report: 'history', doselog: 'history', search: 'search', my: 'my', family: 'my',
+  history: 'history', report: 'history', doselog: 'history', search: 'search',
 };
 
 export function BottomNav() {

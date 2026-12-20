@@ -9,12 +9,27 @@ export function Back() {
   return <button className="back" onClick={back}>{chevL}{t.back}</button>;
 }
 
-/** Kicker (small caps, gold) over a serif title, with an italic subline. */
-export function Heading({ eyebrow, title, sub, size = 24 }: { eyebrow: string; title: string; sub?: ReactNode; size?: number }) {
+/** Round 「나」 button that opens the 마이 page (settings, family, text size). */
+export function MeButton({ size = 38 }: { size?: number }) {
+  const { s, tab, L } = useApp();
+  const me = s.members[s.member];
+  const name = (me?.name || L(me?.rel ?? '나')) || '나';
+  return (
+    <button className="tap avatar" aria-label={L('마이')} onClick={() => tab('my')}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), flexShrink: 0 }}>{name.slice(0, 1)}</button>
+  );
+}
+
+/** English-only small labels (RECORDS, SCAN RESULT…) read as noise on a Korean screen, so they are not shown. */
+const decorEn = (x: string) => /^[A-Z0-9 ·&'-]+$/.test(x);
+
+/** Optional kicker over the page title, with a subline. `me` puts the 「나」 button to the right of the title. */
+export function Heading({ eyebrow, title, sub, size = 24, me }: { eyebrow?: string; title: string; sub?: ReactNode; size?: number; me?: boolean }) {
+  const t = <span className="title" style={{ fontSize: size }}>{title}</span>;
   return (
     <div className="head-block">
-      <span className="kicker">{eyebrow}</span>
-      <span className="title" style={{ fontSize: size }}>{title}</span>
+      {eyebrow && !decorEn(eyebrow) && <span className="kicker">{eyebrow}</span>}
+      {me ? <div className="head-top">{t}<MeButton /></div> : t}
       {sub != null && <span className="sub">{sub}</span>}
     </div>
   );
@@ -68,7 +83,7 @@ export function Sheet({ onClose, gap = 20, label, children }: { onClose: () => v
 
 /** Section heading with a dark rule underneath (name on the left, small-caps English tag on the right). */
 export function SecHead({ name, en, onClick }: { name: string; en?: string; onClick?: () => void }) {
-  const inner = <><span className="name">{name}</span>{en && <span className="tag-en">{en}</span>}</>;
+  const inner = <><span className="name">{name}</span>{en && !decorEn(en) && <span className="tag-en">{en}</span>}</>;
   return onClick
     ? <button className="tap sec-head" onClick={onClick} style={{ width: '100%' }}>{inner}</button>
     : <div className="sec-head">{inner}</div>;

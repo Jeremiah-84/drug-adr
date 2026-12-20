@@ -73,7 +73,6 @@ export function Vitals() {
       <Segment<VitalsTab> items={[['bp', L('혈압')], ['glu', L('혈당')]]} value={s.vt} onPick={k => set({ vt: k })} />
       {!vt.last && (
         <div style={{ paddingTop: 18, borderTop: '1px solid var(--color-divider)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <span className="kicker">NO RECORDS YET</span>
           <span className="serif" style={{ fontSize: 18, fontWeight: 600 }}>{L('아직 기록이 없어요')}</span>
           <span className="lead">{L('아래 버튼으로 첫 기록을 남겨 보세요. 이 휴대폰 안에만 저장돼요.')}</span>
         </div>

@@ -30,7 +30,7 @@ export function LangButton() {
 
 /** App build number shown in 마이 so we can tell whether a phone has the latest version.
  *  Keep it equal to the number in public/sw.js's cache name. */
-const APP_BUILD = 38;
+const APP_BUILD = 40;
 
 export function My() {
   const { s, me, set, go, tab, flash, t, L, F } = useApp();
@@ -74,7 +74,6 @@ export function My() {
   const role = s.role || 'patient';
   return (
     <div className="page" style={{ paddingTop: 16, gap: 22 }}>
-      <span className="kicker">PROFILE</span>
       <div className="mcard" style={{ display: 'flex', gap: 18, alignItems: 'center' }}>
         <div className="avatar" style={{ width: 64, height: 64, fontSize: 22, boxShadow: 'inset 0 0 0 4px var(--color-bg),inset 0 0 0 5px color-mix(in srgb,var(--color-accent) 40%,transparent)' }}>{initialOf(me.name, L(me.rel))}</div>
         {editing ? (

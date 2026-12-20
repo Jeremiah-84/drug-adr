@@ -14,7 +14,7 @@ export function Search() {
   const hits = useMemo(() => (s.D ? search(s.query, s.lang) : []), [s.D, s.query, s.lang]);
   return (
     <div className="page" style={{ paddingTop: 16 }}>
-      <Heading eyebrow="MY MEDICINES" title={L('내 약')} sub={L('약 이름, 성분, 제품명으로 찾아 추가하세요.')} />
+      <Heading me eyebrow="MY MEDICINES" title={L('내 약')} sub={L('약 이름, 성분, 제품명으로 찾아 추가하세요.')} />
       <div style={{ position: 'relative' }}>
         <span style={{ position: 'absolute', left: 14, top: 15, color: 'var(--color-neutral-500)' }}><SearchIcon /></span>
         <input className="inp" style={{ paddingLeft: 40 }} type="search" value={s.query} onChange={e => set({ query: e.target.value })}

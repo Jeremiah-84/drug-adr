@@ -14,10 +14,10 @@ import { LangButton } from './People';
 const LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' } as const;
 
 const QUICK: { t: string; en: string; Icon: typeof ScanLine; go: Screen }[] = [
-  { t: '처방약 스캔', en: 'SCAN', Icon: ScanLine, go: 'scan' },
   { t: '증상 체크', en: 'SYMPTOM', Icon: Stethoscope, go: 'symptom' },
   { t: '복약 일정', en: 'SCHEDULE', Icon: Clock, go: 'schedule' },
   { t: '병원·약국 찾기', en: 'NEARBY', Icon: MapPin, go: 'pharmacy' },
+  { t: '알약 모양으로 찾기', en: 'PILL', Icon: Pill, go: 'pill' },
 ];
 
 export function Home() {
@@ -92,7 +92,6 @@ export function Home() {
 
       {!me.meds.length ? (
         <div className="mcard" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span style={lbl}>GET STARTED</span>
           <span style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.4, letterSpacing: '-.02em' }}>{L('먹고 있는 약을 등록해 보세요')}</span>
           <span className="muted" style={{ fontSize: 14, lineHeight: 1.65 }}>{L('처방전·약봉투를 찍거나, 약 상자 바코드를 비추거나, 이름으로 찾을 수 있어요.')}</span>
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
@@ -182,14 +181,6 @@ export function Home() {
             <span style={{ fontSize: 15, fontWeight: 700 }}>{L(label)}</span>
           </button>
         ))}
-        <button className="tap mcard" onClick={() => go('pill')} style={{ gridColumn: '1 / -1', padding: 16, display: 'flex', alignItems: 'center', gap: 14, textAlign: 'left' }}>
-          <span className="ico-tile" style={{ width: 40, height: 40, borderRadius: 12 }}><Pill size={21} stroke="currentColor" /></span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontSize: 15, fontWeight: 700 }}>{L('알약 모양으로 찾기')}</span>
-            <span style={{ display: 'block', fontSize: 12.5, color: 'var(--ms-mute)', marginTop: 2 }}>{L('새겨진 글자·모양·색으로 무슨 약인지 찾아요')}</span>
-          </span>
-          <ChevronRight size={18} stroke="var(--ms-line2)" />
-        </button>
       </div>
 
       <button className="tap col" onClick={() => go('vitals')} style={{ gap: 8, marginTop: 8 }}>
