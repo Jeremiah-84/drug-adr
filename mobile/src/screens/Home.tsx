@@ -7,6 +7,7 @@ import type { Screen } from '../config';
 import { Badge } from '../ui';
 import { BookOpen, ChevronRight, Clock, ScanLine, Stethoscope, MapPin, Pill } from '../icons';
 import { AdSlot } from './Chrome';
+import { LAMPLIT, openLamplit } from '../native';
 import { XPUZZLES, layout, xwRestore } from '../xword';
 import { mmss, ranks, type Board } from '../ranks';
 import { LangButton } from './People';
@@ -76,8 +77,11 @@ export function Home() {
   return (
     <div style={{ padding: '14px 20px 30px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 4 }}>
-        <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.03em' }}>
-          {s.lang === 'en' ? <>My Meds <span style={{ color: 'var(--color-accent)' }}>Note</span></> : s.lang === 'ko' ? <>내약<span style={{ color: 'var(--color-accent)' }}>노트</span></> : L('내약노트')}
+        <span style={{ display: 'flex', alignItems: 'baseline', gap: 7, minWidth: 0 }}>
+          <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.03em' }}>
+            {s.lang === 'en' ? <>My Meds <span style={{ color: 'var(--color-accent)' }}>Note</span></> : s.lang === 'ko' ? <>내약<span style={{ color: 'var(--color-accent)' }}>노트</span></> : L('내약노트')}
+          </span>
+          <a className="by-lamplit" href={LAMPLIT} target="_blank" rel="noopener" onClick={e => { e.preventDefault(); openLamplit(); }} aria-label={L('Lamplit 홈페이지 열기')}>by Lamplit</a>
         </span>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <LangButton />

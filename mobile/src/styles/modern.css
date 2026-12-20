@@ -149,6 +149,11 @@ body, .ms-phone, .ms-stage, .dev { font-family: var(--ms-sans); }
 :root[data-text="l"] .nav-bar .lb { font-size: 13.5px; }
 :root[data-text="xl"] .nav-bar .lb { font-size: 14.5px; font-weight: 700; }
 
+/* home header: small "by Lamplit" next to the app name, links to the maker's homepage */
+.by-lamplit { font-size: 11.5px; font-weight: 600; letter-spacing: .01em; color: var(--ms-mute); text-decoration: none; padding: 6px 2px; margin: -6px 0; white-space: nowrap; }
+.by-lamplit:active { color: var(--color-accent); }
+@media (hover: hover) { .by-lamplit:hover { color: var(--color-accent); } }
+
 /* calendar / diary */
 .cal-arrow { border: 0; background: var(--ms-card); box-shadow: var(--shadow-card); color: var(--color-text); }
 .cal-day.sel { background: var(--ms-soft); }

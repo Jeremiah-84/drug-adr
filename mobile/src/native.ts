@@ -7,6 +7,10 @@ import type { SlotKey } from './data';
 
 export const IS_NATIVE = Capacitor.isNativePlatform();
 /** Root of the website: relative on the web, absolute inside the app. */
+/** Lamplit, the maker of this app: its homepage, linked from the home header and the 마이 page. */
+export const LAMPLIT = 'https://lamplit.kr/';
+export function openLamplit() { window.open(LAMPLIT, '_blank', 'noopener'); }
+
 export const SITE = IS_NATIVE ? 'https://jeremiah-84.github.io/drug-adr/' : '../';
 
 /** Status bar icons dark on the light theme, light on the dark theme. */
