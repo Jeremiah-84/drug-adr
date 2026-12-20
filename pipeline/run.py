@@ -10,7 +10,7 @@
 """
 import argparse, collections, csv, datetime, json, os, re, sys, time, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
-from extract import extract_adr, extract_organ, adr_paragraphs
+from extract import extract_adr, extract_organ, adr_paragraphs, doc_sections
 from problems import PROBLEMS
 
 API = "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08/"
@@ -217,7 +217,8 @@ def main():
             print("건너뜀", gid, e); continue
         nb, ud = raw.get("NB_DOC_DATA") or "", raw.get("UD_DOC_DATA") or ""
         rec = {"product": raw["ITEM_NAME"], "date": raw.get("CHANGE_DATE"), "seq": raw["ITEM_SEQ"],
-               "adr": extract_adr(nb), "organ": extract_organ(nb, ud), "txt": adr_paragraphs(nb)}
+               "adr": extract_adr(nb), "organ": extract_organ(nb, ud), "txt": adr_paragraphs(nb),
+               "ee": doc_sections(raw.get("EE_DOC_DATA")), "ud": doc_sections(ud)}
         f = slug(gid)
         json.dump(rec, open(os.path.join(a.out, "d", f + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))
         index.append({"id": gid, "f": f, "ko": d["ko"], "en": gid, "brand": d["brand"], "seq": raw["ITEM_SEQ"], "tier": d["tier"],
