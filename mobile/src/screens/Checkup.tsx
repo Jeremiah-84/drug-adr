@@ -49,7 +49,7 @@ function Intro() {
   const scan = () => { set({ mode: 'hc' }); go('scan'); };
   const type = () => { set({ hcDraft: { date: dayKey(), sex: 'm', v: {}, unsure: [] } }); go('hcedit'); };
   return (
-    <div className="page">
+    <div className="page" style={{ paddingTop: 16 }}>
       <Heading me eyebrow="HEALTH CHECKUP" title={L('건강검진')} sub={s.members.length > 1 ? who(me) : undefined} />
       <div className="mcard col" style={{ gap: 12 }}>
         <span className="kicker">{L('검진표 보기')}</span>

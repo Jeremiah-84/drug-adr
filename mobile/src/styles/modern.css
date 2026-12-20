@@ -135,9 +135,9 @@ body, .ms-phone, .ms-stage, .dev { font-family: var(--ms-sans); }
 
 /* ── bottom tab bar with a floating scan button ── */
 .nav-bar { background: color-mix(in srgb, var(--ms-card) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--color-divider); padding-top: 9px; }
-.nav-bar > button { color: var(--color-neutral-500); gap: 4px; }
+.nav-bar > button { color: var(--color-neutral-600); gap: 4px; }
 .nav-bar > button.on { color: var(--color-accent); }
-.nav-bar .lb { font-family: var(--ms-sans); font-size: 11px; font-weight: 600; border-bottom: 0; padding-bottom: 0; }
+.nav-bar .lb { font-family: var(--ms-sans); font-size: 12.5px; font-weight: 600; border-bottom: 0; padding-bottom: 0; }
 .nav-bar .ic svg { stroke-width: 2; }
 .nav-bar > button.fab .ic {
   width: 58px; height: 58px; margin-top: -27px; border-radius: 50%; background: var(--color-accent); color: var(--ms-on-accent);
@@ -146,8 +146,8 @@ body, .ms-phone, .ms-stage, .dev { font-family: var(--ms-sans); }
 .nav-bar > button.fab .lb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .nav-bar > button.fab:active { background: none; }
 .nav-bar > button:active { background: none; }
-:root[data-text="l"] .nav-bar .lb { font-size: 12.5px; }
-:root[data-text="xl"] .nav-bar .lb { font-size: 13.5px; font-weight: 700; }
+:root[data-text="l"] .nav-bar .lb { font-size: 13.5px; }
+:root[data-text="xl"] .nav-bar .lb { font-size: 14.5px; font-weight: 700; }
 
 /* calendar / diary */
 .cal-arrow { border: 0; background: var(--ms-card); box-shadow: var(--shadow-card); color: var(--color-text); }

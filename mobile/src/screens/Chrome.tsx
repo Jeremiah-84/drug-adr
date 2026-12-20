@@ -208,7 +208,7 @@ export function ScanOverlay() {
       {ring && <span key={ring.k} className="focus-ring" style={{ left: ring.x - 32, top: ring.y - 32 }} />}
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'calc(var(--ms-top) + 8px) 22px 0' }}>
         <button aria-label="Close" onClick={back} style={circle}><X /></button>
-        <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>{s.mode === 'hc' ? L('검진표') : 'SCAN'}</span>
+        <span className="g" style={{ letterSpacing: '.32em', fontSize: 14, color: '#e1ad66', fontWeight: 700 }}>{s.mode === 'hc' ? L('검진표') : L('스캔')}</span>
         <button aria-label={L('잘 찍는 방법')} onClick={() => setGuide(true)} className="serif" style={{ ...circle, fontSize: 19, fontWeight: 600, color: '#facb8d' }}>?</button>
       </div>
       <div style={{ position: 'absolute', ...fr, pointerEvents: 'none', transition: 'all .35s ease', border: '1px solid rgba(225,173,102,.25)' }}>
@@ -287,7 +287,6 @@ function ScanGuide({ mode, onClose }: { mode: ScanMode; onClose: () => void }) {
   return (
     <div className="scan-guide" role="dialog" aria-modal="true" aria-label={L('잘 찍는 방법')} onClick={onClose}>
       <div className="scan-guide-card" onClick={e => e.stopPropagation()}>
-        <span className="g" style={{ letterSpacing: '.28em', fontSize: 12, color: '#e1ad66', fontWeight: 700 }}>HOW TO SCAN</span>
         <span className="serif" style={{ fontSize: 21, fontWeight: 600 }}>{L('이렇게 찍으면 잘 읽어요')}</span>
         <ol className="scan-guide-list">
           {tips.map(([h, b], i) => (
