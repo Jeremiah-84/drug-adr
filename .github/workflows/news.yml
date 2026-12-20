@@ -1,0 +1,27 @@
+name: 안전 소식(회수·판매중지) 매주 갱신
+on:
+  schedule:
+    - cron: "0 22 * * 0"   # 매주 월요일 07:00 (한국 시간)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 식약처 회수·판매중지 목록 받기
+        env:
+          MFDS_KEY: ${{ secrets.MFDS_KEY }}
+        run: python3 pipeline/news.py --out docs/data
+      - name: 바뀐 소식 올리기
+        run: |
+          git config user.name "data-bot"
+          git config user.email "data-bot@users.noreply.github.com"
+          git add docs/data/news.json
+          git diff --cached --quiet || git commit -m "안전 소식 갱신 $(date +%Y-%m-%d)"
+          git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME"
