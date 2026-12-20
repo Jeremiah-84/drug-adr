@@ -132,6 +132,20 @@ def _paras(doc):
         for tag, c in re.findall(r'<PARAGRAPH tagName="(\w+)"[^>]*><!\[CDATA\[(.*?)\]\]></PARAGRAPH>', body, re.S):
             out.append((title, _clean(c)))
     return out
+def doc_sections(doc, cap=6000):
+    """효능·효과(EE)·용법·용량(UD) 원문을 화면에 그대로 보여 주려고 [[제목, [문단…]], …] 으로 줄임. 너무 길면 cap 글자에서 끊고 "…" 표시."""
+    out, n = [], 0
+    for title, body in re.findall(r'<ARTICLE title="([^"]*)">(.*?)</ARTICLE>', doc or "", re.S):
+        title = _clean(title); paras = []
+        for tag, c in re.findall(r'<PARAGRAPH tagName="(\w+)"[^>]*><!\[CDATA\[(.*?)\]\]></PARAGRAPH>', body, re.S):
+            t = _clean(c)
+            if not t: continue
+            if n + len(t) > cap:
+                paras.append(t[:max(0, cap - n)].rstrip() + " …"); n = cap; break
+            paras.append(t); n += len(t)
+        if title or paras: out.append([title, paras])
+        if n >= cap: break
+    return out
 ORG = {"renal": r"(?<![정전])(?<![정전]\s)신\s?장애|신기능|신부전|신\s?손상|크레아티닌\s*청소율|eGFR|CrCl|Ccr|사구체\s*여과율|투석|신장\s*(기능|질환)",
        "hepatic": r"간\s?장애|간기능\s*(장애|저하|부전|이상)|간부전|간경변|Child[- ]?Pugh|간\s*질환|간질환"}
 ADJ = r"감량|용량\s*(을\s*)?(조절|조정|감소|줄)|감소시|투여\s*간격|최대\s*\d|\d+\s*m[gL].{0,20}(투여|으로)|권장되지|1일\s*\d|저용량"

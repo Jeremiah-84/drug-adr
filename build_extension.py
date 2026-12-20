@@ -12,6 +12,12 @@ shutil.rmtree(dist); shutil.copytree(os.path.join(root, "extension"), dist)
 for f in ("panel.html", "app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), dist)
 # 바코드(웹 카메라 전용)·포털 페이지용 자료는 확장에 필요 없어서 뺌
 shutil.copytree(os.path.join(root, "docs", "data"), os.path.join(dist, "data"), ignore=shutil.ignore_patterns("barcode.json", "brief.json", "history_*.json", "seq.json", "criteria*.json"))  # 검사 급여기준은 별도 확장(build_criteria.py)
+# 효능·효과(ee)·용법·용량(ud) 원문은 lamplit 약 사전 화면용이라 확장 패키지에서는 빼서 크기를 그대로 둠
+import json as _json, glob as _glob
+for _p in _glob.glob(os.path.join(dist, "data", "d", "*.json")):
+    _r = _json.load(open(_p))
+    if "ee" in _r or "ud" in _r:
+        _r.pop("ee", None); _r.pop("ud", None); _json.dump(_r, open(_p, "w"), ensure_ascii=False, separators=(",", ":"))
 # 글자 인식(OCR) 프로그램·한글/영어 자료를 패키지 안에 담음 (MV3는 원격 코드 금지). 크롬·엣지 114+는 SIMD를 지원하므로 SIMD 없는 판은 뺌
 shutil.copytree(os.path.join(root, "docs", "vendor", "ocr"), os.path.join(dist, "vendor", "ocr"), ignore=shutil.ignore_patterns("tesseract-core-lstm.wasm.js", "*.gz"))
 # 엣지 스토어는 패키지 안 압축(.gz) 파일을 거부 → 언어 자료는 풀어서 넣음
