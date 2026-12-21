@@ -496,8 +496,31 @@ $('statsToggle').onclick=()=>{const on=STATS.on();if(on){track('stats_off');STAT
 renderStats();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.open&&d.closest('#items,#organ,#ft'))track('evidence_open',{where:d.closest('#items,#organ,#ft').id})},true);
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="nedrug.mfds.go.kr"],a[href*="dailymed.nlm.nih.gov"]');if(a)track('source_open')});
+/* ---------- lamplit.kr 의료진 공간으로 잇기 (확장 프로그램만) ----------
+   제목 밑 "by Lamplit", 위쪽 큰 「급여 체크」 버튼, 아래쪽 라운지 링크.
+   주소·문구는 웹 stats.json 의 "pro" 에서 바꿀 수 있어 스토어 재심사 없이 고칠 수 있습니다 ("pro": false 이면 모두 숨김).
+   환자·검색 정보는 넘기지 않습니다. */
+const PRO_DEF={url:'https://lamplit.kr/pro/',home:'https://lamplit.kr/',crit_url:'https://jeremiah-84.github.io/drug-adr/criteria/'};
+let PRO_REDRAW=null;
+const PRO_OK=u=>typeof u==='string'&&/^https:\/\/(lamplit\.kr|jeremiah-84\.github\.io)\//.test(u);
+const withFrom=u=>u+(u.includes('?')?'&':'?')+'from=ext';
+function proUI(c){const by=$('byline');if(US){by.hidden=true;return}
+  if(!IS_EXT)return;const raw=(c&&('pro' in c))?c.pro:PRO_DEF;
+  if(!raw){by.hidden=true;return}
+  const p=Object.assign({},PRO_DEF,raw);
+  if(PRO_OK(p.home))by.href=withFrom(p.home);
+  by.onclick=()=>track('pro_open',{where:'byline'});
+  const pick=k=>LANG==='en'?(p[k+'_en']||T(k)):(p[k]||T(k));
+  const draw=()=>{
+    if(PRO_OK(p.crit_url)){const b=$('critbtn');b.href=withFrom(p.crit_url);$('critT').textContent=pick('critT');$('critS').textContent=pick('critS');b.hidden=false}
+    if(PRO_OK(p.url)){const a=$('prolink');a.href=withFrom(p.url);$('prolinkT').textContent=pick('proLink');$('prolinkS').textContent=pick('proLinkSub');a.hidden=false}};
+  draw();PRO_REDRAW=draw;
+  $('critbtn').onclick=()=>track('pro_open',{where:'crit'});
+  $('prolink').onclick=()=>track('pro_open',{where:'link'})}
+if(US)$('byline').hidden=true;
 STATS.ready=(async()=>{for(let i=0;i<40&&!STATS.cfg;i++)await new Promise(r=>setTimeout(r,100));const c=STATS.cfg||{};
-  const fb=US?c.feedback_us:c.feedback;if(fb){const f=$('feedback');f.href=fb;f.hidden=false;f.onclick=()=>track('feedback_open')}})();
+  const fb=US?c.feedback_us:c.feedback;if(fb){const f=$('feedback');f.href=fb;f.hidden=false;f.onclick=()=>track('feedback_open')}
+  proUI(c)})();
 track('app_open',{mode:IS_EXT?'ext':'web',edition:US?'us':'kr',n_saved:sel.length});
 const adsrc=US?'':IS_EXT?(CFG.remote?CFG.remote+'ad.html':''):'ad.html';  // 미국판은 아직 광고 없음 (한국 광고 제휴는 미국 사용자에게 맞지 않음)
 if(adsrc){const f=$('adframe');f.src=adsrc;f.onload=()=>{$('adbox').hidden=false}
@@ -505,6 +528,6 @@ if(adsrc){const f=$('adframe');f.src=adsrc;f.onload=()=>{$('adbox').hidden=false
   addEventListener('message',e=>{if(e.source!==f.contentWindow||!e.data||typeof e.data!=='object')return;
     const id=String(e.data.ad||'').slice(0,40);if(e.data.adr==='ad_view')track('ad_view',{ad:id});else if(e.data.adr==='ad_click')track('ad_click',{ad:id})})}
 $('langBtn').onclick=()=>{LANG=LANG==='en'?'ko':'en';try{localStorage.setItem('adr.lang',LANG)}catch(e){};track('lang',{lang:LANG});
-  applyStatic();renderMeta();renderStats();pillUI();pillSearch();renderPMatch(pq.value.trim()?matchProblems(pq.value):[]);render()};
+  applyStatic();renderMeta();renderStats();if(PRO_REDRAW)PRO_REDRAW();pillUI();pillSearch();renderPMatch(pq.value.trim()?matchProblems(pq.value):[]);render()};
 render();takePending();
 }
