@@ -36,6 +36,8 @@ def items_of(d):
         it = it.get("item") or []
     if isinstance(it, dict):
         it = [it]
+    # 이 API는 행마다 {"item": {...}} 로 한 번 더 감싸서 줌 → 벗김
+    it = [r["item"] if isinstance(r, dict) and set(r) == {"item"} and isinstance(r["item"], dict) else r for r in it]
     return b.get("totalCount") or 0, it
 
 def pick(it, *names, has=None):
@@ -75,6 +77,7 @@ def main():
     for p in range(2, pages + 1):
         rows += items_of(call(url, key, p))[1]
     keys = sorted({k for r in rows for k in r})
+    print("필드", keys); print("예시", json.dumps(rows[0], ensure_ascii=False)[:600] if rows else "")
     since = (dt.date.today() - dt.timedelta(days=31 * a.months)).isoformat()
     out = []
     for r in rows:
