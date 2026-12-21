@@ -42,6 +42,15 @@ open(os.path.join(dist, "config.js"), "w").write("window.ADR_CONFIG=" + json.dum
 if not remote: print("경고: remote 주소가 비어 있음 → 이 패키지에는 광고·통계·자료 자동 갱신이 없습니다 (스토어에 올리지 마세요)", file=sys.stderr)
 # 웹 버전
 web = open(os.path.join(root, "app", "panel.html"), encoding="utf-8").read().replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f6f5c">\n<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>\n</head>', 1)
+# 웹에서만: 램플릿 글꼴 + 사이트 머리줄·꼬리 (확장은 바깥 글꼴·사이트 메뉴 없음)
+web = web.replace('<meta name="theme-color" content="#1f6f5c">', '<meta name="theme-color" content="#fffdf8">')
+web = web.replace("</head>", '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+                  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+KR:wght@400;600&display=swap">\n</head>', 1)
+web = web.replace("<body>", '<body>\n<header class="lp-top"><div class="lp-in"><a class="lp-logo" href="https://lamplit.kr/" aria-label="램플릿 Lamplit 처음으로">Lamplit</a>'
+                  '<nav class="lp-nav" aria-label="주 메뉴"><a href="https://lamplit.kr/find/">찾기</a><a href="https://lamplit.kr/my/">내 약</a><a href="https://lamplit.kr/share/">나누기</a><a href="https://lamplit.kr/pro/" aria-current="page">의료진</a></nav></div></header>', 1)
+web = web.replace("</body>", '<footer class="lp-foot"><div class="lp-in"><a href="https://lamplit.kr/about/">만든 사람과 원칙</a><a href="https://lamplit.kr/privacy/">개인정보처리방침</a>'
+                  '<a href="https://lamplit.kr/about/#report">오류 알리기</a><br>운영: 노트랩(NoteLab) · 감수: 신경과 전문의 김경우</div></footer>\n</body>', 1)
+assert web.count('class="lp-top"') == 1 and web.count('class="lp-foot"') == 1
 open(os.path.join(root, "docs", "index.html"), "w", encoding="utf-8").write(web)
 for f in ("app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), os.path.join(root, "docs", f))
 open(os.path.join(root, "docs", "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": ""}) + ";\n")

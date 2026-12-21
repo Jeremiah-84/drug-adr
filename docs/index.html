@@ -7,25 +7,17 @@
 <style>
 /* Layout: one narrow column, chart-sheet feel — inputs on top, verdict list below, organ panel last */
 :root{
-  --bg:#f5f6f4; --paper:#ffffff; --ink:#1d2622; --muted:#5d6a64; --line:#d9dfdb;
-  --accent:#1f6f5c; --accent-soft:#e3f0eb;
-  --hi:#b4372b; --hi-soft:#fbe6e3;
-  --mid:#a46a00; --mid-soft:#fbf0d9;
-  --lo:#3e6a96; --lo-soft:#e4edf6;
-  --vlo:#6f7873; --vlo-soft:#eceeed;
-  --f-head:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-  --f-body:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  /* 램플릿(lamplit.kr) 의료진 화면과 같은 색 */
+  --bg:#ffffff; --paper:#ffffff; --cream:#fffdf8; --ink:#23201c; --muted:#5a544c; --line:#e4dfd6; --line2:#bdb5a8;
+  --accent:#1d5f86; --accent-soft:#e6eef4;
+  --hi:#a33a20; --hi-soft:#fbeee9;
+  --mid:#7a5410; --mid-soft:#f6efe3;
+  --lo:#3f5f7a; --lo-soft:#eaf0f5;
+  --vlo:#6b665e; --vlo-soft:#f1efeb;
+  --f-head:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo",serif;
+  --f-latin:"Cormorant Garamond","Noto Serif KR",Georgia,serif;
+  --f-body:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#121715; --paper:#1a211e; --ink:#e6ece9; --muted:#9aa8a1; --line:#2f3a35;
-  --accent:#5fc0a2; --accent-soft:#1f3a31;
-  --hi:#f08a7e; --hi-soft:#3d221f; --mid:#e7b45a; --mid-soft:#3a2f17;
-  --lo:#8db7e3; --lo-soft:#1d2c3c; --vlo:#a3aca8; --vlo-soft:#262d2a; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#121715; --paper:#1a211e; --ink:#e6ece9; --muted:#9aa8a1; --line:#2f3a35;
-  --accent:#5fc0a2; --accent-soft:#1f3a31;
-  --hi:#f08a7e; --hi-soft:#3d221f; --mid:#e7b45a; --mid-soft:#3a2f17;
-  --lo:#8db7e3; --lo-soft:#1d2c3c; --vlo:#a3aca8; --vlo-soft:#262d2a; color-scheme:dark}
 *{box-sizing:border-box}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 body{margin:0}
@@ -113,11 +105,66 @@ mark{background:var(--mid-soft);color:inherit;padding:0 1px;border-radius:3px}
 .critbtn b{display:block;font-size:1.05rem;letter-spacing:-.01em}.critbtn small{display:block;font-size:.76rem;opacity:.9;margin-top:2px;line-height:1.4}
 .critbtn .go{font-size:1.3rem;flex:none}
 footer a{color:var(--accent)}
+/* ---- 램플릿 디자인: 명조 제목, 네모 칸, 얇은 선, 의료진 파란 선 ---- */
+.wrap>header{border-top:4px solid var(--accent);padding-top:12px}
+header h1{font-weight:400;font-size:1.3rem}
+.brand-en{font-family:var(--f-latin);font-style:italic;font-size:.85rem;font-weight:400}
+.byline{font-family:var(--f-latin);font-weight:500;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}
+.byline b{font-weight:500;letter-spacing:.08em}
+.langbtn{border-radius:0;border-color:var(--line2);color:var(--ink);background:#fff}
+.langbtn:hover{border-color:var(--ink)}
+.card,.item,.og,.sugg,.introcard,.prolink,.critbtn,.capzone,.ixg{border-radius:0!important}
+.card{background:#fff;border-color:var(--line)}
+.result{background:var(--cream)}
+.label{font-family:var(--f-head);font-weight:600;font-size:.95rem;letter-spacing:0;color:var(--ink)}
+.result h2{font-weight:600}
+input[type=search],#probq,textarea{border-radius:0!important;border-color:var(--line2);background:#fff;min-height:44px}
+input[type=search]:focus,#probq:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.btn{border-radius:0;border-color:var(--ink);background:var(--ink);color:#fff;letter-spacing:.02em;min-height:38px;transition:background .2s}
+.btn:hover{background:#000}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line2)}
+.btn.ghost:hover{border-color:var(--ink);background:#fff}
+.pb{border-radius:0;border-color:var(--line2)}
+.pb[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip{background:var(--cream);border-color:var(--line2)}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.item{border-color:var(--line);background:#fff}
+details blockquote{border-radius:0;background:var(--cream);border-left:3px solid var(--line2);font-family:var(--f-head)}
+mark{background:#f3e3b5;border-radius:0}
+.tag{border-radius:0}
+.capfile{border-radius:0!important;border-color:var(--line2)!important}
+.capfile:hover{border-color:var(--ink)!important;background:#fff!important}
+.critbtn{background:var(--accent);box-shadow:none;border:1px solid var(--accent)}
+.critbtn:hover{filter:none;background:#164c6c}
+.critbtn b{font-family:var(--f-head);font-weight:600}
+.prolink{background:var(--cream);color:var(--ink);border-color:var(--line)}
+#adframe{border-radius:0!important}
+footer{border-top:1px solid var(--line);padding-top:12px}
+.capzone{border:1px dashed var(--line2)!important;background:var(--cream)!important;color:var(--muted)!important}
+.capzone b{color:var(--ink)!important}
+.capzone.over,.capzone:focus,.capzone:focus-within{border-color:var(--accent)!important;background:#fff!important}
+.badge,.tag{font-family:var(--f-body)}
+/* 웹: 램플릿 사이트 머리·꼬리 (build_extension.py 가 웹 페이지에만 넣음) */
+.lp-top{background:var(--cream);border-bottom:1px solid var(--line);margin:-12px calc(-1*max(16px,env(safe-area-inset-left,0px))) 8px;position:sticky;top:0;z-index:8}
+.lp-in{max-width:1200px;margin:0 auto;padding:6px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lp-logo{font-family:var(--f-latin);font-weight:500;font-size:1.45rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:var(--ink);margin-right:auto;min-height:48px;display:flex;align-items:center}
+.lp-nav{display:flex;gap:2px;flex-wrap:wrap}
+.lp-nav a{min-height:48px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:var(--ink);font-size:1rem;font-weight:500}
+.lp-nav a[aria-current=page]{box-shadow:inset 0 -2px 0 var(--ink)}
+.lp-foot{border-top:1px solid var(--line);margin:40px calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;color:var(--muted);font-size:.8rem;line-height:1.7}
+.lp-foot .lp-in{display:block;padding:16px 16px 0}
+.lp-foot a{color:var(--muted);margin-right:12px}
+.web-crumb{font-size:.82rem;color:var(--muted)}
+.web-crumb a{color:var(--muted)}
+@media (max-width:560px){.lp-nav{order:3;width:100%;justify-content:space-between}.lp-nav a{padding:0 6px}}
 </style>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#fffdf8">
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+KR:wght@400;600&display=swap">
 </head>
 <body>
+<header class="lp-top"><div class="lp-in"><a class="lp-logo" href="https://lamplit.kr/" aria-label="램플릿 Lamplit 처음으로">Lamplit</a><nav class="lp-nav" aria-label="주 메뉴"><a href="https://lamplit.kr/find/">찾기</a><a href="https://lamplit.kr/my/">내 약</a><a href="https://lamplit.kr/share/">나누기</a><a href="https://lamplit.kr/pro/" aria-current="page">의료진</a></nav></div></header>
 <div class="wrap">
 <header>
   <div class="hrow"><div><h1><span data-i18n="title">메디스캔 프로</span> <small class="brand-en">MediScan Pro</small></h1><a class="byline" id="byline" href="https://lamplit.kr/" target="_blank" rel="noopener">by <b>Lamplit</b></a></div><button class="langbtn" id="langBtn" type="button" aria-label="Switch language">English</button></div>
@@ -201,5 +248,6 @@ footer a{color:var(--accent)}
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="app.js"></script>
+<footer class="lp-foot"><div class="lp-in"><a href="https://lamplit.kr/about/">만든 사람과 원칙</a><a href="https://lamplit.kr/privacy/">개인정보처리방침</a><a href="https://lamplit.kr/about/#report">오류 알리기</a><br>운영: 노트랩(NoteLab) · 감수: 신경과 전문의 김경우</div></footer>
 </body>
 </html>

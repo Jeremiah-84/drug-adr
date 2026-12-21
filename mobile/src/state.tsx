@@ -251,7 +251,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const dark = s.theme === 'dark' || (s.theme === 'auto' && mq.matches);
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       nativeBars(dark);
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151413' : '#f6f4f0');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171513' : '#ffffff');
     };
     apply();
     if (s.theme !== 'auto') return;

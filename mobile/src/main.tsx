@@ -5,6 +5,7 @@ import { IS_NATIVE } from './native';
 import './styles/classical.css';
 import './styles/app.css';
 import './styles/modern.css';
+import './styles/lamplit.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 
