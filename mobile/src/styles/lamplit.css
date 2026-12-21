@@ -1,0 +1,61 @@
+/* 내약노트 × 램플릿 (2026-12-21): lamplit.kr 과 같은 디자인으로 통일.
+   흰 바탕, 명조 제목(Noto Serif KR), 영문은 Cormorant Garamond, 네모 칸·얇은 선, 그림자 없음,
+   주 버튼은 먹색, 포인트 색은 램플릿 갈색. modern.css 뒤에 불러와 덮어씁니다. */
+:root {
+  --ms-serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --ms-garamond: "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
+  --font-heading: var(--ms-serif);
+  --font-heading-weight: 600;
+
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-text: #23201c;
+  --color-accent: #8a6a3b;
+  --color-divider: #e4dfd6;
+  --ms-card: #ffffff;
+  --ms-mute: #5a544c;
+  --ms-soft: #f6efe3;
+  --ms-line2: #bdb5a8;
+  --ms-warn: #a33a20;
+  --ms-warn-bg: #fbeee9;
+  --color-neutral-700: #5a544c;
+  --lp-ink: #23201c;
+  --lp-paper: #fffdf8;
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --ms-r-card: 0px;
+  --shadow-sm: none;
+  --shadow-card: none;
+  --shadow-md: none;
+  --shadow-lg: 0 10px 30px rgba(35, 32, 28, .14);
+}
+:root[data-theme="dark"] {
+  --color-bg: #171513;
+  --color-surface: #201d1a;
+  --color-text: #efebe5;
+  --color-accent: #c9a56b;
+  --color-divider: #36322d;
+  --ms-card: #201d1a;
+  --ms-mute: #a8a096;
+  --ms-soft: #33291b;
+  --ms-line2: #4d473f;
+  --lp-ink: #efebe5;
+  --lp-paper: #1c1a17;
+}
+/* 카드: 그림자 대신 얇은 선 */
+.mcard, .card { border: 1px solid var(--color-divider); box-shadow: none; }
+/* 주 버튼: 램플릿처럼 먹색 네모 */
+.btn-primary { background: var(--lp-ink); border-color: var(--lp-ink); color: var(--color-bg); letter-spacing: .02em; }
+.btn-primary:hover { background: #000; border-color: #000; }
+:root[data-theme="dark"] .btn-primary:hover { background: #fff; border-color: #fff; }
+/* 제목: 명조. .serif·.title·.g 는 modern.css 가 고딕으로 바꿔 두었던 것 */
+.serif, .title, h1, h2, h3 { font-family: var(--ms-serif) !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
+.g { font-family: var(--ms-serif); font-weight: 600; letter-spacing: -.01em; }
+/* 화면 안에 직접 굵게(800) 적어 둔 큰 글자(인사말·제목·시각)도 명조로 */
+.ms-phone [style*="font-weight: 800"] { font-family: var(--ms-serif) !important; font-weight: 600 !important; letter-spacing: -.01em !important; }
+/* 네모 칸 (스위치·칩·언어 버튼·원형 아이콘은 그대로 둥글게) */
+.seg2, .seg2 > button, .ico-tile, .fam-card, .time-edit, .hc-lock, .pick, .plate, .cal-day, .mcard, .card, .btn, .btn-primary, input, textarea, select { border-radius: 0 !important; }
+.seg2 { background: var(--lp-paper); border: 1px solid var(--color-divider); }
+.seg2 > button.on { background: var(--lp-ink); color: var(--color-bg); box-shadow: none; }
