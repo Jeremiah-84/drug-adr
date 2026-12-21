@@ -29,6 +29,27 @@ def call(url, key, page, rows=100, tries=4):
             last = e; time.sleep(2 * (a + 1))
     raise RuntimeError(str(last))
 
+PRMSN = "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08/getDrugPrdtPrmsnInq08"
+KIND_PATH = os.path.join(os.path.dirname(__file__), "news_kind.json")
+
+def kind_of(seq, key, cache):
+    """품목기준코드로 의약품 허가 목록을 찾아 전문/일반의약품인지 봄. 목록에 없으면 의약외품 등("")으로 봄. 실패하면 None(거르지 않음)."""
+    if seq in cache: return cache[seq]
+    q = urllib.parse.urlencode({"serviceKey": key, "type": "json", "numOfRows": 1, "pageNo": 1, "item_seq": seq})
+    for a in range(3):
+        try:
+            with urllib.request.urlopen(PRMSN + "?" + q, timeout=60) as r:
+                d = json.loads(r.read().decode("utf-8", "replace"))
+            b = d.get("body") or {}
+            its = b.get("items") or []
+            if isinstance(its, dict): its = its.get("item") or []
+            if isinstance(its, dict): its = [its]
+            k = (its[0].get("SPCLTY_PBLC") or "의약품") if its else ""
+            cache[seq] = k; return k
+        except Exception:
+            time.sleep(2 * (a + 1))
+    return None
+
 def items_of(d):
     b = d.get("body") or d.get("response", {}).get("body") or {}
     it = b.get("items") or []
@@ -92,6 +113,16 @@ def main():
         }
         if item["product"] and (not date or date >= since):
             out.append(item)
+    # 의약외품(마스크·소독제 등)은 빼고 의약품만 남김 (사용자 요청 2026-12-21)
+    kinds = json.load(open(KIND_PATH)) if os.path.exists(KIND_PATH) else {}
+    kept, dropped = [], 0
+    for it in out:
+        k = kind_of(it["seq"], key, kinds) if it["seq"] else None
+        if k is not None and (k == "" or "외품" in k): dropped += 1; continue
+        kept.append(it)
+    json.dump(kinds, open(KIND_PATH, "w"), ensure_ascii=False, separators=(",", ":"))
+    print("의약외품 등 제외", dropped, "건 / 남은", len(kept), "건")
+    out = kept
     out.sort(key=lambda x: x["date"], reverse=True)
     res = {"updated": dt.date.today().isoformat(), "source": "식품의약품안전처 의약품 회수·판매중지 정보 (공공데이터포털)",
            "total": len(out), "fields": keys, "items": out[:300]}

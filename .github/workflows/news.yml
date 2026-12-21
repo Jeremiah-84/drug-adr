@@ -22,6 +22,6 @@ jobs:
         run: |
           git config user.name "data-bot"
           git config user.email "data-bot@users.noreply.github.com"
-          git add docs/data/news.json
+          git add docs/data/news.json pipeline/news_kind.json 2>/dev/null || git add docs/data/news.json
           git diff --cached --quiet || git commit -m "안전 소식 갱신 $(date +%Y-%m-%d)"
           git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME"
