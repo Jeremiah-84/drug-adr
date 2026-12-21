@@ -497,22 +497,27 @@ renderStats();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.tagName==='DETAILS'&&d.open&&d.closest('#items,#organ,#ft'))track('evidence_open',{where:d.closest('#items,#organ,#ft').id})},true);
 document.addEventListener('click',e=>{const a=e.target.closest('a[href*="nedrug.mfds.go.kr"],a[href*="dailymed.nlm.nih.gov"]');if(a)track('source_open')});
 /* ---------- lamplit.kr 의료진 공간으로 잇기 (확장 프로그램만) ----------
-   주소·문구·안내는 웹 stats.json 의 "pro" 에서 바꿀 수 있어 스토어 재심사 없이 고칠 수 있습니다.
-   "pro": false 이면 숨김. notice_id 가 바뀌면 안내를 한 번 더 보여줍니다. 환자·검색 정보는 넘기지 않습니다. */
-const PRO_DEF={url:'https://lamplit.kr/pro/',notice_id:'pro-2026-12'};
+   제목 밑 "by Lamplit", 위쪽 큰 「급여 체크」 버튼, 아래쪽 라운지 링크.
+   주소·문구는 웹 stats.json 의 "pro" 에서 바꿀 수 있어 스토어 재심사 없이 고칠 수 있습니다 ("pro": false 이면 모두 숨김).
+   환자·검색 정보는 넘기지 않습니다. */
+const PRO_DEF={url:'https://lamplit.kr/pro/',home:'https://lamplit.kr/',crit_url:'https://jeremiah-84.github.io/drug-adr/criteria/'};
 let PRO_REDRAW=null;
-function proUI(c){if(US||!IS_EXT)return;const raw=(c&&('pro' in c))?c.pro:PRO_DEF;if(!raw)return;const p=Object.assign({},PRO_DEF,raw);
-  if(!/^https:\/\/(lamplit\.kr|jeremiah-84\.github\.io)\//.test(p.url))return;
-  const u=p.url+(p.url.includes('?')?'&':'?')+'from=ext';
+const PRO_OK=u=>typeof u==='string'&&/^https:\/\/(lamplit\.kr|jeremiah-84\.github\.io)\//.test(u);
+const withFrom=u=>u+(u.includes('?')?'&':'?')+'from=ext';
+function proUI(c){const by=$('byline');if(US){by.hidden=true;return}
+  if(!IS_EXT)return;const raw=(c&&('pro' in c))?c.pro:PRO_DEF;
+  if(!raw){by.hidden=true;return}
+  const p=Object.assign({},PRO_DEF,raw);
+  if(PRO_OK(p.home))by.href=withFrom(p.home);
+  by.onclick=()=>track('pro_open',{where:'byline'});
   const pick=k=>LANG==='en'?(p[k+'_en']||T(k)):(p[k]||T(k));
-  const draw=()=>{const a=$('prolink');a.href=u;$('prolinkT').textContent=pick('proLink');$('prolinkS').textContent=pick('proLinkSub');a.hidden=false;
-    $('pronoteGo').href=u;$('pronoteGo').textContent=pick('proGo');$('pronoteText').innerHTML=pick('proNote')};
+  const draw=()=>{
+    if(PRO_OK(p.crit_url)){const b=$('critbtn');b.href=withFrom(p.crit_url);$('critT').textContent=pick('critT');$('critS').textContent=pick('critS');b.hidden=false}
+    if(PRO_OK(p.url)){const a=$('prolink');a.href=withFrom(p.url);$('prolinkT').textContent=pick('proLink');$('prolinkS').textContent=pick('proLinkSub');a.hidden=false}};
   draw();PRO_REDRAW=draw;
-  $('prolink').onclick=()=>track('pro_open',{where:'link'});
-  let seen=null;try{seen=localStorage.getItem('adr.proNote')}catch(e){}
-  const done=()=>{$('pronote').hidden=true;try{localStorage.setItem('adr.proNote',p.notice_id)}catch(e){}};
-  if(p.notice_id&&seen!==p.notice_id){$('pronote').hidden=false;track('pro_note')}
-  $('pronoteGo').onclick=()=>{track('pro_open',{where:'note'});done()};$('pronoteX').onclick=()=>{track('pro_note_x');done()}}
+  $('critbtn').onclick=()=>track('pro_open',{where:'crit'});
+  $('prolink').onclick=()=>track('pro_open',{where:'link'})}
+if(US)$('byline').hidden=true;
 STATS.ready=(async()=>{for(let i=0;i<40&&!STATS.cfg;i++)await new Promise(r=>setTimeout(r,100));const c=STATS.cfg||{};
   const fb=US?c.feedback_us:c.feedback;if(fb){const f=$('feedback');f.href=fb;f.hidden=false;f.onclick=()=>track('feedback_open')}
   proUI(c)})();
