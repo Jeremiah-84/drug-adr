@@ -103,14 +103,24 @@ mark{background:var(--mid-soft);color:inherit;padding:0 1px;border-radius:3px}
 .ixn{display:inline-block;font-size:.72rem;font-weight:700;line-height:1.4;padding:0 6px;border-radius:999px;background:var(--hi);color:var(--paper);vertical-align:1px}.ixn.ef{background:var(--mid)}.ixg{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:.85rem;border:1px solid var(--hi);background:var(--hi-soft);color:var(--ink)}.ixg.ef{border-color:var(--mid);background:var(--mid-soft)}.ixg b.h{display:block;margin-bottom:2px}.ixg ul{margin:2px 0 0;padding-left:18px}.ixg li{margin:3px 0}.ixg .why{color:var(--muted);font-size:.8rem}
 .formsel{gap:4px 12px;font-size:.85rem}.formsel label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
 .linkbtn{font:inherit;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
+.prolink{display:flex;align-items:center;justify-content:space-between;gap:8px;text-decoration:none;color:var(--accent);background:var(--accent-soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:.86rem;font-weight:600}
+.prolink small{font-weight:400;color:var(--muted);font-size:.74rem;display:block}.prolink .go{flex:none;font-size:1rem}
+.byline{display:block;font-size:.74rem;font-weight:600;color:var(--muted);text-decoration:none;margin-top:1px;letter-spacing:.02em}
+.byline b{color:var(--accent);font-weight:700}.byline:hover b{text-decoration:underline}
+.critbtn{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:12px;background:var(--accent);color:var(--paper);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.critbtn:hover{filter:brightness(1.08)}.critbtn:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+.critbtn .ic{font-size:1.5rem;line-height:1;flex:none}.critbtn .tx{flex:1;min-width:0}
+.critbtn b{display:block;font-size:1.05rem;letter-spacing:-.01em}.critbtn small{display:block;font-size:.76rem;opacity:.9;margin-top:2px;line-height:1.4}
+.critbtn .go{font-size:1.3rem;flex:none}
 footer a{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <div class="hrow"><h1><span data-i18n="title">메디스캔 프로</span> <small class="brand-en">MediScan Pro</small></h1><button class="langbtn" id="langBtn" type="button" aria-label="Switch language">English</button></div>
+  <div class="hrow"><div><h1><span data-i18n="title">메디스캔 프로</span> <small class="brand-en">MediScan Pro</small></h1><a class="byline" id="byline" href="https://lamplit.kr/" target="_blank" rel="noopener">by <b>Lamplit</b></a></div><button class="langbtn" id="langBtn" type="button" aria-label="Switch language">English</button></div>
   <p data-i18n="sub">처방창을 띄운 상태에서 "지금 보고 있는 화면에서 약 찾기"를 누르면 화면의 약을 읽어 추가합니다.</p>
+  <a class="critbtn" id="critbtn" target="_blank" rel="noopener" hidden><span class="ic" aria-hidden="true">💰</span><span class="tx"><b id="critT"></b><small id="critS"></small></span><span class="go" aria-hidden="true">›</span></a>
 </header>
 
 <section class="card" aria-labelledby="l-drugs">
@@ -175,6 +185,8 @@ footer a{color:var(--accent)}
   </div>
   <div class="organ" id="organ"></div>
 </section>
+
+<a class="prolink" id="prolink" target="_blank" rel="noopener" hidden><span><span id="prolinkT"></span><small id="prolinkS"></small></span><span class="go" aria-hidden="true">›</span></a>
 
 <footer><span id="dataver"></span> 
   <span data-i18n="foot">자료: 식품의약품안전처 의약품 제품 허가정보(첨부문서). 각 약은 대표 제품 1개의 첨부문서를 기준으로 하며, 문장 근거와 식약처 원문 링크를 함께 보여줍니다. 규칙 기반으로 자동 추출한 결과라 누락이나 오분류가 있을 수 있습니다. 진단이나 처방 변경은 의사·약사와 상의하세요.</span> <span id="counts"></span> <span data-i18n="privacy">검색한 약과 문제는 저장하지 않으며, 창이나 패널을 닫으면 지워집니다.</span><br><span id="statsState"></span> <button class="linkbtn" id="statsToggle" type="button">끄기</button> · <a id="feedback" target="_blank" rel="noopener" hidden data-i18n="feedback">의견 보내기</a>
