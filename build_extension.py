@@ -51,7 +51,27 @@ web = web.replace("<body>", '<body>\n<header class="lp-top"><div class="lp-in"><
 web = web.replace("</body>", '<footer class="lp-foot"><div class="lp-in"><a href="https://lamplit.kr/about/">만든 사람과 원칙</a><a href="https://lamplit.kr/privacy/">개인정보처리방침</a>'
                   '<a href="https://lamplit.kr/about/#report">오류 알리기</a><br>운영: 노트랩(NoteLab) · 감수: 신경과 전문의 김경우</div></footer>\n</body>', 1)
 assert web.count('class="lp-top"') == 1 and web.count('class="lp-foot"') == 1
-open(os.path.join(root, "docs", "index.html"), "w", encoding="utf-8").write(web)
+# 웹 버전은 lamplit.kr/pro/mediscan/ 으로 옮김 (2026-12-21). 여기서는 lamplit 이 가져다 쓸 한 장짜리 페이지
+# (docs/lamplit-mediscan.html: 스크립트·자료·광고를 모두 이 Pages 주소에서 받음)를 만들고,
+# 예전 주소(docs/index.html)는 lamplit 으로 넘깁니다. lamplit 저장소의 tools/sync_mediscan.py 가 이 파일을 복사합니다.
+P = "https://jeremiah-84.github.io/drug-adr/"
+lam = web
+for a, b in ((re.search(r'<link rel="manifest"[^\n]*\n', lam).group(0), ''),
+             ('<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>\n', ''),
+             ('<script src="config.js"></script>', '<script>window.ADR_CONFIG=' + json.dumps({"mode": "web", "remote": "", "data": P + "data/", "vendor": P, "ad": P + "ad.html?theme=light"}) + ';</script>'),
+             ('<script src="i18n.js"></script>', f'<script src="{P}i18n.js"></script>'),
+             ('<script src="app.js"></script>', f'<script src="{P}app.js"></script>'),
+             ('<title>메디스캔 프로 (MediScan Pro)</title>', '<title>메디스캔 프로 | 램플릿</title>\n<link rel="canonical" href="https://lamplit.kr/pro/mediscan/">')):
+    assert lam.count(a) == 1, a
+    lam = lam.replace(a, b)
+open(os.path.join(root, "docs", "lamplit-mediscan.html"), "w", encoding="utf-8").write(lam)
+open(os.path.join(root, "docs", "index.html"), "w", encoding="utf-8").write(
+    '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>메디스캔 프로 웹 버전이 옮겼어요</title>'
+    '<meta name="robots" content="noindex"><link rel="canonical" href="https://lamplit.kr/pro/mediscan/">'
+    '<script>location.replace("https://lamplit.kr/pro/mediscan/"+location.search+location.hash)</script>'
+    '<meta http-equiv="refresh" content="0;url=https://lamplit.kr/pro/mediscan/"></head>'
+    '<body style="font:18px/1.6 -apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#23201c;max-width:640px;margin:48px auto;padding:0 20px">'
+    '<p>메디스캔 프로 웹 버전은 <a href="https://lamplit.kr/pro/mediscan/">lamplit.kr/pro/mediscan/</a>으로 옮겼어요.</p></body></html>\n')
 for f in ("app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), os.path.join(root, "docs", f))
 open(os.path.join(root, "docs", "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": ""}) + ";\n")
 z = os.path.join(root, "dist", "drug-adr-extension.zip")

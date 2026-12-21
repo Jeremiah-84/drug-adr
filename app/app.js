@@ -4,7 +4,7 @@ const IS_EXT=!!(window.chrome&&chrome.runtime&&chrome.runtime.id);
 /* 미국판(영문, FDA 라벨): config.js 의 edition:'us'. 자료 폴더·이름·출처 링크가 다르고 한국 자료 기능(상호작용·알약·바코드·광고)은 끔 */
 const US=CFG.edition==='us';
 if(US&&window.I18N_US)Object.assign(I18N.en,I18N_US);
-let BASE='data/', CACHE=null;
+let BASE=CFG.data||'data/', CACHE=null;  // lamplit.kr 에 옮긴 웹 버전은 자료를 drug-adr 주소에서 받음 (CFG.data)
 async function getJSON(path){
   const url=BASE+path;
   if(CACHE){try{const hit=await CACHE.match(url);if(hit)return hit.json()}catch(e){}}
@@ -33,7 +33,7 @@ addEventListener('pagehide',()=>STATS.flush());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')STATS.flush()});
 async function boot(){
   STATS.load();
-  let local=null; try{local=await (await fetch('data/version.json')).json()}catch(e){}
+  let local=null; try{local=await (await fetch(BASE+'version.json')).json()}catch(e){}
   if(IS_EXT&&CFG.remote){
     try{
       const ctl=new AbortController(); setTimeout(()=>ctl.abort(),4000);
@@ -356,7 +356,7 @@ if(!IS_EXT&&!US&&$('camrow')){
   async function getDetector(){
     if(det)return det;const formats=['ean_13','data_matrix','code_128'];
     if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13')&&f.includes('data_matrix'))return det=new BarcodeDetector({formats})}catch(e){}}
-    if(!window.BarcodeDetectionAPI)await loadScript('vendor/barcode/ponyfill.js');
+    if(!window.BarcodeDetectionAPI)await loadScript(here('vendor/barcode/ponyfill.js'));
     const A=window.BarcodeDetectionAPI;
     A.prepareZXingModule({overrides:{locateFile:(p,pre)=>p.endsWith('.wasm')?here('vendor/barcode/'+p):pre+p}});
     return det=new A.BarcodeDetector({formats})}
@@ -522,7 +522,7 @@ STATS.ready=(async()=>{for(let i=0;i<40&&!STATS.cfg;i++)await new Promise(r=>set
   const fb=US?c.feedback_us:c.feedback;if(fb){const f=$('feedback');f.href=fb;f.hidden=false;f.onclick=()=>track('feedback_open')}
   proUI(c)})();
 track('app_open',{mode:IS_EXT?'ext':'web',edition:US?'us':'kr',n_saved:sel.length});
-const adsrc=US?'':IS_EXT?(CFG.remote?CFG.remote+'ad.html':''):'ad.html';  // 미국판은 아직 광고 없음 (한국 광고 제휴는 미국 사용자에게 맞지 않음)
+const adsrc=US?'':IS_EXT?(CFG.remote?CFG.remote+'ad.html':''):(CFG.ad||'ad.html');  // 미국판은 아직 광고 없음 (한국 광고 제휴는 미국 사용자에게 맞지 않음)
 if(adsrc){const f=$('adframe');f.src=adsrc;f.onload=()=>{$('adbox').hidden=false}
   // 광고 페이지는 노출·클릭 신호만 보낼 수 있고, 이쪽 내용은 볼 수 없습니다
   addEventListener('message',e=>{if(e.source!==f.contentWindow||!e.data||typeof e.data!=='object')return;
