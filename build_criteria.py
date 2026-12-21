@@ -62,9 +62,24 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
 # 웹 (docs/criteria/), 자료는 약 자료와 같은 docs/data 를 씀
 web = os.path.join(root, "docs", "criteria")
 os.makedirs(web, exist_ok=True)
-open(os.path.join(web, "index.html"), "w", encoding="utf-8").write(page.replace('<body class="home">', '<body class="web home">', 1))  # 웹 전용 첫 화면 배치
+webpage = page.replace('<body class="home">', '<body class="web home">', 1)  # 웹 전용 첫 화면 배치
 shutil.copy(os.path.join(src, "criteria.js"), web)
 open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/", "vendor": "../vendor/", "ai": AI_URL}) + ";\n")
+# 웹 화면은 lamplit.kr/pro/criteria/ 에 있음. 램플릿 저장소(tools/sync_mediscan.py)가 docs/lamplit-criteria.html 을 가져가고,
+# 자료·스크립트·OCR 은 계속 이 Pages 에서 읽음. 예전 주소 docs/criteria/ 는 새 주소로 넘김 (?q= 도 그대로).
+P = "https://jeremiah-84.github.io/drug-adr/"
+NEW = "https://lamplit.kr/pro/criteria/"
+cfg = {"mode": "web", "remote": "", "dataPath": P + "data/", "vendor": P + "vendor/", "ai": AI_URL}
+lp = webpage.replace('<script src="config.js"></script>', "<script>window.ADR_CONFIG=" + json.dumps(cfg) + ";</script>", 1)
+lp = lp.replace('<script src="criteria.js"></script>', f'<script src="{P}criteria/criteria.js"></script>', 1)
+lp = re.sub(r"<title>[^<]*</title>", f'<title>{NAME} | 램플릿</title>\n<link rel="canonical" href="{NEW}">', lp, count=1)
+assert "ADR_CONFIG" in lp and P + "criteria/criteria.js" in lp and NEW in lp
+open(os.path.join(root, "docs", "lamplit-criteria.html"), "w", encoding="utf-8").write(lp)
+open(os.path.join(web, "index.html"), "w", encoding="utf-8").write(
+    '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>급여체크가 옮겼어요</title><meta name="robots" content="noindex">'
+    f'<link rel="canonical" href="{NEW}"><script>location.replace("{NEW}"+location.search+location.hash)</script>'
+    f'<meta http-equiv="refresh" content="0;url={NEW}"></head><body style="font:18px/1.6 -apple-system,\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;color:#23201c;max-width:640px;margin:48px auto;padding:0 20px">'
+    f'<p>급여체크는 <a href="{NEW}">lamplit.kr/pro/criteria/</a>로 옮겼어요.</p></body></html>\n')
 # 예전 주소(docs/criteria.html)로 들어와도 새 페이지로
-open(os.path.join(root, "docs", "criteria.html"), "w", encoding="utf-8").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=criteria/"><link rel="canonical" href="criteria/"><a href="criteria/">검사 급여기준 검색으로 이동</a>\n')
+open(os.path.join(root, "docs", "criteria.html"), "w", encoding="utf-8").write('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=https://lamplit.kr/pro/criteria/"><link rel="canonical" href="https://lamplit.kr/pro/criteria/"><a href="https://lamplit.kr/pro/criteria/">검사 급여기준 검색으로 이동</a>\n')
 print("만듦:", dist, z, web)
