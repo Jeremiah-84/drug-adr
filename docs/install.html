@@ -1,7 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>설치 안내</title>
 <link rel="icon" href="icon-192.png"><style>
-:root{--bg:#f6f8f7;--ink:#1d2622;--muted:#5d6a64;--line:#d0d8d3;--paper:#ffffff;--accent:#1f6f5c;--soft:#e6f1ec;--hi:#e8590c;--bar:#e9eeeb;--folder:#f2c14e;--zip:#8fa3c9;--chip:#dfeee8;--l4:#f6d3cf;--l3:#fbe7c2;--l2:#d6e6f5}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111614;--ink:#e6ece9;--muted:#9aa8a1;--line:#34413b;--paper:#1b2320;--accent:#5fc0a2;--soft:#1f2c27;--hi:#ff8a3d;--bar:#232d29;--folder:#d9a93a;--zip:#6f86b5;--chip:#26362f;--l4:#5a2b26;--l3:#5a4520;--l2:#24394f;color-scheme:dark}}
+:root{--bg:#ffffff;--ink:#23201c;--muted:#5a544c;--line:#e4dfd6;--paper:#ffffff;--accent:#1d5f86;--soft:#f6efe3;--hi:#e8590c;--bar:#e9eeeb;--folder:#f2c14e;--zip:#8fa3c9;--chip:#dfeee8;--l4:#f6d3cf;--l3:#fbe7c2;--l2:#d6e6f5}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 main{max-width:720px;margin:0 auto;padding:28px 16px 56px}
@@ -26,10 +25,29 @@ svg .on{fill:#3b82f6}svg .knob{fill:#fff}svg .puz{fill:var(--muted)}svg .pin{fil
 svg .chip{fill:var(--chip)}svg .lv4{fill:var(--l4)}svg .lv3{fill:var(--l3)}svg .lv2{fill:var(--l2)}
 svg .t{fill:var(--ink);font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13px}svg .s{font-size:11.5px}svg .xs{font-size:10px}svg .xxs{font-size:8.5px}
 svg .b{font-weight:700}svg .mut{fill:var(--muted)}svg .inv{fill:var(--paper)}
-</style></head><body><main>
+
+/* 램플릿 사이트 머리·꼬리 */
+.lp-top{background:#fffdf8;border-bottom:1px solid #e4dfd6;position:sticky;top:0;z-index:8}
+.lp-in{max-width:1200px;margin:0 auto;padding:6px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lp-logo{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:1.5rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:#23201c;margin-right:auto;min-height:48px;display:flex;align-items:center}
+.lp-nav{display:flex;gap:2px;flex-wrap:wrap}.lp-nav a{min-height:48px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:#23201c;font-weight:500}
+.lp-nav a[aria-current=page]{box-shadow:inset 0 -2px 0 #23201c}
+.lp-foot{border-top:1px solid #e4dfd6;margin-top:40px;color:#5a544c;font-size:.85rem;line-height:1.7}.lp-foot .lp-in{display:block;padding:18px 20px 40px}.lp-foot a{color:#5a544c;margin-right:14px}
+@media (max-width:560px){.lp-nav{order:3;width:100%;justify-content:space-between}.lp-nav a{padding:0 6px}}
+/* 램플릿 디자인: 명조 제목, 네모 칸 */
+h1,h2{font-family:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo",serif;font-weight:400}
+h1{font-size:2rem;border-top:4px solid var(--accent);padding-top:18px}
+h2{font-weight:600}
+main{padding-top:40px}
+.dl{border-radius:0;background:#23201c;color:#fff;font-weight:500;letter-spacing:.03em;min-height:52px}
+.dl:hover{background:#000}
+.dl.ghost{background:#fff;color:#23201c;border:1px solid #23201c}
+.step,.note{border-radius:0}
+.num{border-radius:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:1.2rem}
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Noto+Serif+KR:wght@400;600&display=swap"></head><body><header class="lp-top"><div class="lp-in"><a class="lp-logo" href="https://lamplit.kr/" aria-label="램플릿 Lamplit 처음으로">Lamplit</a><nav class="lp-nav" aria-label="주 메뉴"><a href="https://lamplit.kr/find/">찾기</a><a href="https://lamplit.kr/my/">내 약</a><a href="https://lamplit.kr/share/">나누기</a><a href="https://lamplit.kr/pro/" aria-current="page">의료진</a></nav></div></header><main>
 <h1>메디스캔 프로 설치 안내</h1>
 <p class="lead">환자에게 새로 생긴 문제가 복용 중인 약 때문일 수 있는지, 식약처 허가 첨부문서 기준으로 빠르게 찾아보는 도구입니다. Chrome 웹 스토어에서 1분이면 설치할 수 있어요.</p>
-<div class="dlrow"><a class="dl" href="https://chromewebstore.google.com/detail/emhhmiaaeimebffdpeniddlafgbjkijo" target="_blank" rel="noopener">Chrome 웹 스토어에서 설치</a><span>무료 · Chrome, Edge</span></div>
+<div class="dlrow"><a class="dl" href="https://chromewebstore.google.com/detail/emhhmiaaeimebffdpeniddlafgbjkijo" target="_blank" rel="noopener">Chrome 웹 스토어에서 설치</a><a class="dl ghost" href="https://microsoftedge.microsoft.com/addons/detail/oegapkabbhciakmphphaojkebpmddnbi" target="_blank" rel="noopener">Edge 추가 기능에서 설치</a><span>무료</span></div>
 <section class="step"><div><div class="num">1</div><h2>웹 스토어에서 추가하세요</h2><p>위의 <b>Chrome 웹 스토어에서 설치</b> 버튼을 누르면 메디스캔 프로 페이지가 열립니다. 오른쪽 위의 <b>Chrome에 추가</b>를 누르세요. (Edge는 <b>다른 스토어의 확장 허용</b>을 먼저 누른 뒤 <b>Chrome에 추가</b>)</p></div><svg viewBox="0 0 320 180" role="img" aria-hidden="true"><rect x="8" y="8" width="304" height="164" rx="10" class="w"/>
 <rect x="8" y="8" width="304" height="26" rx="10" class="bar"/><rect x="8" y="24" width="304" height="10" class="bar"/>
 <circle cx="22" cy="21" r="4" class="dot"/><circle cx="34" cy="21" r="4" class="dot"/><circle cx="46" cy="21" r="4" class="dot"/>
@@ -50,4 +68,4 @@ svg .b{font-weight:700}svg .mut{fill:var(--muted)}svg .inv{fill:var(--paper)}
 <h3>알아두실 점</h3>
 <ul><li>약마다 대표 제품 1개의 첨부문서를 기준으로, 규칙에 따라 자동 추출했습니다(AI 사용 안 함). 누락이나 오분류가 있을 수 있으니 진료 판단의 참고로만 쓰세요.</li>
 <li>패널 아래의 광고는 시험용 배너입니다. 거슬리는지, 위치가 괜찮은지 의견 주시면 큰 도움이 됩니다.</li></ul>
-</main></body></html>
+</main><footer class="lp-foot"><div class="lp-in"><a href="https://lamplit.kr/about/">만든 사람과 원칙</a><a href="https://lamplit.kr/privacy/">램플릿 개인정보처리방침</a><a href="https://lamplit.kr/about/#report">오류 알리기</a><br>운영: 노트랩(NoteLab) · 감수: 신경과 전문의 김경우</div></footer></body></html>
