@@ -59,3 +59,4 @@
 .seg2, .seg2 > button, .ico-tile, .fam-card, .time-edit, .hc-lock, .pick, .plate, .cal-day, .mcard, .card, .btn, .btn-primary, input, textarea, select { border-radius: 0 !important; }
 .seg2 { background: var(--lp-paper); border: 1px solid var(--color-divider); }
 .seg2 > button.on { background: var(--lp-ink); color: var(--color-bg); box-shadow: none; }
+:root[data-theme="dark"] .seg2 > button.on { background: var(--ms-soft) !important; color: var(--color-text) !important; }
