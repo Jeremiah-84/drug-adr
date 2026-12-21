@@ -12,12 +12,16 @@ AI_URL = os.environ.get("CRIT_AI_URL", "https://mediscan-coverage-ai.kyoungwooki
 root = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(root, "criteria")
 page = open(os.path.join(src, "page.html"), encoding="utf-8").read().replace("{{NAME}}", NAME).replace("{{NAME_EN}}", NAME_EN)
+# 웹에서만 램플릿 글꼴(명조·Cormorant)을 받음. 확장은 바깥 글꼴 없이 기기 글꼴로 (병원 PC 오프라인·스토어 심사)
+WEBFONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+KR:wght@400;600&display=swap">')
+page_ext, page = page.replace("<!--WEBHEAD-->\n", ""), page.replace("<!--WEBHEAD-->", WEBFONTS)
 
 # 확장 프로그램
 dist = os.path.join(root, "dist", "criteria-extension")
 shutil.rmtree(dist, ignore_errors=True)
 shutil.copytree(os.path.join(src, "extension"), dist)
-open(os.path.join(dist, "page.html"), "w", encoding="utf-8").write(page)
+open(os.path.join(dist, "page.html"), "w", encoding="utf-8").write(page_ext)
 shutil.copy(os.path.join(src, "criteria.js"), dist)
 os.makedirs(os.path.join(dist, "data"))
 shutil.copy(os.path.join(root, "docs", "data", "criteria.json"), os.path.join(dist, "data"))
