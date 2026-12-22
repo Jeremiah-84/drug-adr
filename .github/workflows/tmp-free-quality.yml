@@ -13,6 +13,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
+      - name: 토큰 종류 확인 (번호 앞 6자리만)
+        run: |
+          for u in user/tokens/verify "accounts/$A/tokens/verify"; do
+            curl -s "https://api.cloudflare.com/client/v4/$u" -H "Authorization: Bearer $T" | jq -c --arg k "${u%%/*}" '{k:$k, ok:.success, id:(.result.id//""|.[0:6]), status:.result.status, e:[.errors[]?.code]}'
+          done
+          for u in ai/models/search?per_page=1 workers/scripts storage/kv/namespaces; do
+            echo "$u $(curl -s -o /dev/null -w '%{http_code}' "https://api.cloudflare.com/client/v4/accounts/$A/$u" -H "Authorization: Bearer $T")"
+          done
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm ci
         working-directory: worker
       - run: node test/free_quality.mjs
