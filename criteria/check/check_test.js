@@ -1,11 +1,11 @@
 /* 급여 조건 체크 규칙 시험 (지어낸 환자).  실행: node criteria/check/check_test.js */
 const { T, run } = require('./rules.js'), fs = require('fs'), path = require('path');
-const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../../docs/data/criteria.json'))), X = require('./src_extra.json');
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, '../../docs/data/criteria.json')));
 const by = new Map(D.items.map(i => [i.k, i])), sq = s => s.replace(/\s+/g, '');
 let n = 0, bad = 0; const ok = (name, c, got) => { n++; if (!c) { bad++; console.error('✗', name, got === undefined ? '' : got); } };
 for (const t of T) {
   for (const k of t.src) { const i = by.get(k); ok(`${t.id} 원문 ${k} 있음·현행`, i && !i.old && !i.del); }
-  for (const [k, q] of t.cite) ok(`${t.id} 인용 원문 일치: ${q}`, t.src.includes(k) && sq(X[k] || by.get(k).x).includes(sq(q)));
+  for (const [k, q] of t.cite) ok(`${t.id} 인용 원문 일치: ${q}`, t.src.includes(k) && sq(by.get(k).x).includes(sq(q)));
   ok(`${t.id} 답이 없으면 확인 필요`, run(t, {}, {}).r.v === 'check');
 }
 const E = (id, dx, age, a, want, why) => { const r = run(T.find(t => t.id === id), a, { dx, age }); ok(`${id} ${why} → ${want}`, r.r.v === want, r.r.v + ' ' + JSON.stringify(r.r.conds)); return r; };
@@ -37,13 +37,37 @@ E('smri', 'M51.1', 50, { sign: 'y', rec: 'y', cnt: 'first' }, 'ok', '퇴행+이�
 const d = { cnt: 'pre', two: 'n', ms: 'n' };
 E('vitd', 'M81.0', 70, d, 'ok', '골다공증'); E('vitd', '', 70, { ...d, dz: 'none' }, 'risk', '피로'); E('vitd', 'M81.0', 70, { ...d, cnt: 'over' }, 'risk', '횟수'); E('vitd', 'M81.0', 70, { ...d, two: 'y' }, 'risk', '2종'); E('vitd', 'M81.0', 70, { ...d, ms: 'y' }, 'check', '질량분석');
 E('tft', 'E03.9', 50, { n: 3 }, 'ok', '3종'); E('tft', 'E03.9', 50, { n: 4 }, 'part', '4종'); E('tft', 'F32.9', 50, { n: 2, ab: 'yes' }, 'risk', '정신과 항체'); E('tft', '', 50, { why: 'none' }, 'risk', '검진');
+E('ddimer', 'I80.2', 60, { ex: ['q'] }, 'ok', '심부정맥혈전증'); E('ddimer', 'I26.9', 60, { ex: ['lt', 'q'] }, 'risk', '일반+정밀 동시'); E('ddimer', 'I63.9', 70, { ex: ['q'] }, 'check', '뇌경색은 이름 없음'); E('ddimer', 'I26.9', 60, { ex: ['q', 'poc'], er: 'y' }, 'ok', '응급 간이+정량'); E('ddimer', 'I26.9', 60, { ex: ['poc'], er: 'n' }, 'risk', '응급 아닌 간이'); E('ddimer', '', 60, { why: 'none', ex: ['q'] }, 'risk', '검진');
+E('ferr', 'D50.9', 40, { ph: 'dx', ex: ['p'] }, 'ok', '빈혈'); E('ferr', 'D50.9', 40, { ph: 'fu', ex: ['p', 'poc'] }, 'risk', '추적 간이 동시'); E('ferr', 'D50.9', 40, { ph: 'dx', ex: ['p', 'poc'] }, 'ok', '선별 간이 동시'); E('ferr', 'D50.9', 40, { ph: 'dx', ex: ['p', 'n'] }, 'risk', '핵의학 동시'); E('ferr', 'G25.8', 40, { dz: 'rls', ph: 'dx', ex: ['p'] }, 'risk', '하지불안만');
+const a1 = { n: 6, poc: 'n', fr: 'n' };
+E('a1c', 'E11.9', 60, a1, 'ok', '6회째'); E('a1c', 'E11.9', 60, { ...a1, n: 7 }, 'risk', '7회째'); E('a1c', 'E11.9', 60, { ...a1, fr: 'y', hard: 'n' }, 'risk', '프락토자민 이유 없음'); E('a1c', 'E11.9', 60, { ...a1, poc: 'y' }, 'check', '간이 인증 모름'); E('a1c', '', 60, { ...a1, why: 'none' }, 'risk', '검진');
+E('hbsag', 'R74.0', 50, { kind: 'ql' }, 'check', '간수치 상승'); E('hbsag', '', 30, { kind: 'ql', why: 'vac' }, 'risk', '예방접종'); E('hbsag', 'Z34.0', 30, { kind: 'ql' }, 'ok', '산전진찰'); E('hbsag', '', 30, { kind: 'ql', why: 'del', prev: 'y' }, 'risk', '분만 반복'); E('hbsag', '', 50, { kind: 'qn', chr: 'y', tx: 'oral', dna: 'y', y1: 'y' }, 'part', '정량 80%'); E('hbsag', '', 50, { kind: 'qn', chr: 'y', tx: 'peg', tm: 'w12' }, 'ok', '정량 12주'); E('hbsag', '', 50, { kind: 'nt', hx: 'n', val: 10, f1: 'y' }, 'risk', '중화 10.0'); E('hbsag', '', 50, { kind: 'nt', hx: 'n', val: 1, f1: 'y' }, 'ok', '중화 1.0');
+E('ena', '', 40, { ex: ['ind'], pos: 'y' }, 'ok', 'ANA 양성'); E('ena', '', 40, { ex: ['ind'], pos: 'no', exc: 'oth' }, 'risk', 'ANA 전'); E('ena', '', 40, { ex: ['ind'], pos: 'n', exc: 'ss' }, 'ok', 'SS-A/B 예외'); E('ena', '', 40, { ex: ['scr'], sus: 'y', ana: 'same' }, 'risk', '선별+ANA'); E('ena', '', 40, { ex: ['scr'], sus: 'y', ana: 'later' }, 'ok', '음성 뒤 다른 날'); E('ena', '', 40, { ex: ['mul'], mn: 'chg' }, 'check', '다종 사례별');
+const S = (id, sex, age, a, want, why) => { const r = run(T.find(t => t.id === id), a, { dx: '', age, sex }); ok(`${id} ${sex} ${age} ${why} → ${want}`, r.r.v === want, r.r.v + ' ' + JSON.stringify(r.r.conds)); };
+S('dxa', '여', 65, { tm: 'first' }, 'ok', '나이로 대상'); S('dxa', '남', 69, { tm: 'first' }, 'check', '대상 모름'); S('dxa', '남', 69, { tm: 'first', why: 'none' }, 'risk', '대상 아님'); S('dxa', '남', 70, { tm: 'first' }, 'ok', '70세'); S('dxa', '여', 60, { tm: 'first', why: 'post' }, 'ok', '폐경+위험');
+S('dxa', '여', 70, { tm: 'fu', sp: 'no', last: 'mid', site: 'c', gap: 'full' }, 'ok', '1년 추적'); S('dxa', '여', 70, { tm: 'fu', sp: 'no', last: 'nl', site: 'c', gap: 'no' }, 'risk', '정상 2년 안'); S('dxa', '여', 70, { tm: 'fu', sp: 'no', last: 'lo', site: 'p', gap: 'full', eff: 'y' }, 'risk', '말단골 효과판정'); S('dxa', '여', 70, { tm: 'fu', sp: 'ster', last: 'lo', y1: 'y', site: 'c', gap: 'w4' }, 'ok', '스테로이드 6개월');
+S('dxa', '여', 14, { tm: 'first', why: 'drug', dxa: 'y' }, 'part', '14세'); S('dxa', '여', 8, {}, 'risk', '8세');
+const gapOf = (a, p) => (T.find(t => t.id === 'dxa').q({ tm: 'fu', ...a }, p).find(q => q.k === 'gap') || {}).t || '';
+for (const [a, age, w] of [[{ sp: 'no', last: 'nl' }, 60, '2년'], [{ sp: 'no', last: 'lo' }, 60, '1년'], [{ sp: 'ster', last: 'nl', y1: 'y' }, 60, '1년'], [{ sp: 'ster', last: 'nl', y1: 'n' }, 60, '2년'], [{ sp: 'ster', last: 'mid' }, 60, '1년'], [{ sp: 'ster', last: 'lo', y1: 'y' }, 60, '6개월'], [{ sp: 'ster', last: 'lo', y1: 'n' }, 60, '1년'], [{ sp: 'preg' }, 30, '6개월'], [{ z: 'hi' }, 15, '2년'], [{ z: 'mid' }, 15, '1년'], [{ z: 'lo', y1: 'y' }, 15, '6개월'], [{ z: 'lo', y1: 'n' }, 15, '1년']]) ok(`dxa 간격 ${JSON.stringify(a)} ${w}`, gapOf(a, { age }).includes(`뒤 ${w}이`), gapOf(a, { age }));
+const bp = { drug: 'ale', why: 't25', dur: 'in', co: 'no' };
+E('bpo', '', 70, bp, 'ok', 'T -2.5'); E('bpo', '', 70, { ...bp, co: 'vd' }, 'ok', '활성형 D3 병용'); E('bpo', '', 70, { ...bp, drug: 'serm', co: 'vd' }, 'risk', 'SERM+활성형 D3'); E('bpo', '', 70, { ...bp, co: 'oth' }, 'risk', '겹침'); E('bpo', '', 70, { ...bp, dur: 'over' }, 'risk', '추적 안 함'); E('bpo', '', 70, { ...bp, why: 'none' }, 'risk', '골감소증');
+E('bpo', '', 70, { drug: 'ale', why: 'mid', t0: 'y', my: '2', co: 'no' }, 'ok', '-2.5~-2.0 2년째'); E('bpo', '', 70, { drug: 'ale', why: 'mid', t0: 'y', my: '3', co: 'no' }, 'risk', '3년째'); ok('활성형 D3에는 -2.5 초과 연장 근거가 안 나옴', !T.find(t => t.id === 'bpo').q({ drug: 'avd' }, {}).find(q => q.k === 'why').o.some(o => o[0] === 'mid'));
+E('bpo', '', 60, { drug: 'ris', why: 'gc', dose: 'y', gs: 'a', dur: 'in', co: 'no' }, 'ok', '스테로이드'); E('bpo', '', 60, { drug: 'ris', why: 'gc', dose: 'n', gs: 'a', dur: 'in', co: 'no' }, 'risk', '용량 부족'); E('bpo', '', 60, { drug: 'ale', why: 'sw', m7: 'n', m12: 'y', co: 'no' }, 'risk', '전환 7개월 넘김'); E('bpo', '', 60, { drug: 'ale', why: 'romo', same: 'y', m1: 'y', m12: 'y', co: 'no' }, 'ok', '이베니티 뒤'); E('bpo', '', 60, { drug: 'ca', t1: 'y' }, 'ok', '칼슘');
+E('binj', '', 70, { drug: 'dmab', why: 't25', dur: 'in', gap: 'ok', co: 'no' }, 'ok', '프롤리아'); E('binj', '', 70, { drug: 'dmab', why: 't25', dur: 'in', gap: 'no', co: 'no' }, 'risk', '이른 투여'); E('binj', '', 70, { drug: 'dmab', why: 't25', dur: 'in', gap: 'ok', co: 'vd' }, 'check', '활성형 D3 병용은 고시에 없음'); E('binj', 'M80.0', 70, { drug: 'dmab', dur: 'in', gap: 'w4', co: 'no' }, 'ok', '골절 자동, 4주 이내');
+const zo = { drug: 'zol', why: 't25', gy: 'y', co: 'no' };
+E('binj', '', 70, { ...zo, n: 1 }, 'ok', '졸레 1회'); E('binj', '', 70, { ...zo, n: 2 }, 'check', '2회째 추적 모름'); E('binj', '', 70, { ...zo, n: 2, rep: 'y' }, 'ok', '2회째 기준 유지'); E('binj', '', 70, { ...zo, n: 7, rep: 'y' }, 'risk', '7회째'); E('binj', '', 70, { ...zo, why: 'fx', n: 3 }, 'ok', '골절 3회째'); E('binj', '', 70, { ...zo, why: 'fx', n: 4 }, 'check', '골절 4회째'); E('binj', 'M88.0', 70, { drug: 'zol' }, 'ok', '파제트');
+const ro = { drug: 'romo', bf: 'y', t: 'y', fx2: 'y', doc: 'y', n: 12, cv: 'n', co: 'no' };
+S('binj', '여', 65, ro, 'ok', '이베니티 12회째'); S('binj', '여', 65, { ...ro, n: 13 }, 'risk', '13회째'); S('binj', '여', 64, ro, 'risk', '64세'); S('binj', '남', 70, ro, 'risk', '남성'); S('binj', '여', 70, { ...ro, cv: 'y' }, 'check', '최근 뇌졸중'); S('binj', '여', 70, { ...ro, fx2: 'n', doc: undefined }, 'risk', '골절 1개');
+const te = { bf: 'y', t: 'y', fx2: 'y', doc: 'y', mx: 'y', xs: 'n', co: 'no' };
+S('binj', '남', 70, { drug: 'teri', ...te }, 'ok', '포스테오 남성'); S('binj', '남', 70, { drug: 'tera', ...te }, 'risk', '테리본 남성'); S('binj', '여', 70, { drug: 'tera', ...te, xs: 'y' }, 'risk', '교체');
+for (const t of T.filter(t => t.only)) for (const [d] of t.q({}, {}).find(q => q.k === 'drug').o) for (const why of ['t25', 'romo']) { const k = t.only({ drug: d, why }); ok(`${t.id} ${d} 보여 줄 원문`, k && k.every(x => t.src.includes(x)) && t.cite.some(c => k.includes(c[0])), k); }
 ok('숨은 옛 답은 안 씀', !('sign' in run(T.find(t => t.id === 'bmri'), { why: 'dz', sign: 'n', cnt: 'first' }, {}).use));
 /* 아무렇게나 답해도 멈추지 않고, 「맞음」이면 모르거나 어긋난 조건이 없어야 함 */
 let seed = 7; const rnd = k => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % k;
 for (const t of T) for (let i = 0; i < 4000; i++) {
-  const p = { age: rnd(4) ? rnd(95) : undefined }, a = {};
+  const p = { age: rnd(4) ? rnd(95) : undefined, sex: [undefined, '남', '여'][rnd(3)] }, a = {};
   for (let s = 0; s < 4; s++) for (const q of t.q(a, p)) { if (q.k in a || !rnd(6)) continue; a[q.k] = q.type === 'num' ? rnd(32) : q.type === 'yn' ? 'yn'[rnd(2)] : q.type === 'one' ? q.o[rnd(q.o.length)][0] : [q.o[rnd(q.o.length)][0]]; }
   const { r } = run(t, a, p); n++;
-  if (!['ok', 'part', 'check', 'risk'].includes(r.v) || !r.say || !r.conds.length || (r.v === 'ok') !== r.conds.every(x => x.s === true) || (r.v === 'risk' && !r.conds.some(x => x.s === false)) || r.conds.some(x => ![true, false, null].includes(x.s))) { bad++; console.error('✗ 무작위', t.id, JSON.stringify(a), JSON.stringify(p), JSON.stringify(r)); break; }
+  if (!['ok', 'part', 'check', 'risk'].includes(r.v) || !r.say || !r.conds.length || (r.v === 'ok' && !r.conds.every(x => x.s === true)) || (['check', 'risk'].includes(r.v) && r.conds.every(x => x.s === true)) || (r.v === 'risk' && !r.conds.some(x => x.s === false)) || r.conds.some(x => ![true, false, null].includes(x.s))) { bad++; console.error('✗ 무작위', t.id, JSON.stringify(a), JSON.stringify(p), JSON.stringify(r)); break; }
 }
 console.log(bad ? `${bad}개 실패 / ${n}` : `모두 통과 (${n})`); process.exit(bad ? 1 : 0);

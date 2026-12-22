@@ -2,7 +2,7 @@
 AI 없이 원문을 그대로 담고, 항목마다 관련 고시 번호·게시일·심평원 원문 주소 열쇠를 함께 저장합니다.
 
 사용법: python3 pipeline/hira_criteria.py --out docs/data --cache .cache
-  --cache 아래 hira/ 에 목록과 항목별 원문을 저장해 두고, 다음 실행 때는 새로 올라온 항목만 받습니다.
+  --cache 아래 hira/ 에 목록과 항목별 원문을 저장해 두고, 다음 실행 때는 새로 올라온 항목과 최근 항목(나중에 고쳐지기도 함)만 받습니다.
   --offline 이면 인터넷 없이 캐시에 있는 것만으로 만듭니다.
 요약 카드(사람이 정리한 것)는 pipeline/criteria_cards.json 에서 읽어 함께 넣습니다.
 """
@@ -51,9 +51,21 @@ def crawl_list(tab, cache):
     return rows
 
 
-def fetch_detail(key, ddir):
+# 심평원이 이미 올린 글을 나중에 고치기도 함 (예: 비타민 D 고시, 「현행과 같음」으로 올렸다가 전체 내용으로 바꿈)
+# → 최근에 올라온 글과 내용이 생략된 글은 매번 다시 받음
+REFRESH_DAYS, ELIDED_DAYS = 120, 730
+ELIDED = re.compile(r"현행과\s?(?:같음|동일)|종전과\s?같음")
+
+
+def needs_refresh(old, today=None):
+    try: age = ((today or datetime.date.today()) - datetime.date.fromisoformat(old["d"])).days
+    except Exception: return False
+    return age <= REFRESH_DAYS or (age <= ELIDED_DAYS and bool(ELIDED.search(old["x"])))
+
+
+def fetch_detail(key, ddir, force=False):
     fn = os.path.join(ddir, key + ".html")
-    if os.path.exists(fn): return True
+    if os.path.exists(fn) and not force: return True
     a = key.split("_")
     s = _open(urllib.request.Request(BASE + f"InsuAdtCrtrPopup.do?mtgHmeDd={a[0]}&sno={a[1]}&mtgMtrRegSno={a[2]}", headers={"User-Agent": UA}))
     if "상세내용" not in s: return False
@@ -61,12 +73,16 @@ def fetch_detail(key, ddir):
     return True
 
 
+HTML_TAGS = ("html|head|body|title|meta|link|div|span|p|br|hr|a|i|b|u|s|em|strong|small|big|sub|sup|font|center|pre|img|ul|ol|li|dl|dt|dd|"
+             "table|caption|colgroup|col|thead|tbody|tfoot|tr|td|th|h[1-6]|button|input|form|label|select|option|textarea|iframe|script|style")
+
+
 def to_text(x):
     x = re.sub(r"<script.*?</script>|<style.*?</style>", "", x, flags=re.S)
     x = re.sub(r"<br\s*/?>|</p>|</div>|</tr>|</li>|</h\d>", "\n", x, flags=re.I)
     x = re.sub(r"</t[dh]>", " ", x, flags=re.I)
-    # a bare "<" in the text (e.g. "BMI < 18.5") is not a tag: keep it
-    x = re.sub(r"<(?![A-Za-z/!])", "&lt;", x)
+    # 본문 글자로 쓴 "<"는 태그가 아니므로 남김 (예: "BMI < 18.5", "-2.5<T-score≤-2.0", "<F-18 FP-CIT ...>")
+    x = re.sub(r"<(?!/?(?:%s)(?=[\s/>])|!)" % HTML_TAGS, "&lt;", x, flags=re.I)
     x = html.unescape(re.sub(r"<[^>]+>", "", x))
     x = re.sub(r"[ \t\xa0　]+", " ", x)
     return re.sub(r"\n\s*\n+", "\n", x).strip()
@@ -95,6 +111,8 @@ def parse_detail(s):
             cur.append(l)
         while cur and (not cur[-1].strip() or RULE.match(cur[-1])): cur.pop()
     text = "\n".join(cur if cur else lines).strip()
+    # 음수 기호가 물음표로 깨진 경우: "T-score가 ？2.5 초과 ？2.0 이하" → -2.5, -2.0 (아래 낫표 되돌리기보다 먼저)
+    text = "\n".join(re.sub(r"？(?=\d\.\d)", "-", l) if re.search(r"[TZ]-score", l) else l for l in text.split("\n"))
     text = re.sub(r"？([^？\n]{1,80})？", r"「\1」", text)   # 원문의 낫표가 물음표로 깨져 올라온 경우
     return text, deleted
 
@@ -174,15 +192,17 @@ def build(cache, out, offline=False, lists_cached=False):
             it = {"k": r["k"], "g": g, "t": title, "b": basis, "d": c[4] if len(c) > 4 else ""}
             if "약제" in cat or re.search(r"\(약제\)", basis): it["dr"] = 1
             items.append(it)
-    # 지난번 결과에 이미 있는 항목은 다시 받지 않음 (게시된 항목의 원문은 바뀌지 않고, 개정되면 새 항목으로 올라옴)
+    # 지난번 결과에 이미 있는 항목은 다시 받지 않음 (개정되면 보통 새 항목으로 올라옴). 단 needs_refresh 는 다시 받음
     prev = {}
     try: prev = {x["k"]: x for x in json.load(open(os.path.join(out, "criteria.json"), encoding="utf-8"))["items"]}
     except Exception: pass
     todo = [it for it in items if it["k"] not in prev and not os.path.exists(os.path.join(ddir, it["k"] + ".html"))]
-    print(f"기준 {len(items)}건, 새로 받을 원문 {len(todo)}건", flush=True)
+    again = {it["k"] for it in items if it["k"] in prev and needs_refresh(prev[it["k"]])}
+    print(f"기준 {len(items)}건, 새로 받을 원문 {len(todo)}건, 다시 확인할 원문 {len(again)}건", flush=True)
+    todo += [it for it in items if it["k"] in again]
     if todo and not offline:
         with cf.ThreadPoolExecutor(4) as ex:
-            futs = {ex.submit(fetch_detail, it["k"], ddir): it for it in todo}
+            futs = {ex.submit(fetch_detail, it["k"], ddir, it["k"] in again): it for it in todo}
             for i, f in enumerate(cf.as_completed(futs)):
                 try: f.result()
                 except Exception as e: print("원문 실패:", futs[f]["k"], e)
@@ -193,7 +213,9 @@ def build(cache, out, offline=False, lists_cached=False):
         if os.path.exists(fn): text, deleted = parse_detail(open(fn, encoding="utf-8").read())
         elif it["k"] in prev: text, deleted = prev[it["k"]]["x"], bool(prev[it["k"]].get("del"))
         else: continue
+        if not text and it["k"] in prev: text, deleted = prev[it["k"]]["x"], bool(prev[it["k"]].get("del"))   # 다시 받은 글이 비었으면 지난번 것을 씀
         if not text: continue
+        if it["k"] in prev and prev[it["k"]]["x"] != text: print("원문이 바뀜:", it["k"], it["t"])
         it["x"] = text
         if deleted: it["del"] = 1
         if re.match(r"\s*☞?\s*동\s*(고시|기준)[은는]?.{0,40}(변경|이관|통합|삭제)", text): it["old"] = 1   # 다른 고시로 옮겨졌다는 안내만 남은 항목
