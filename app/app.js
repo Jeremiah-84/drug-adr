@@ -17,7 +17,7 @@ async function getJSON(path){
    절대 보내지 않는 것: 화면에서 읽은 글자, 직접 입력한 문장, 환자 정보.
    받는 곳은 웹의 stats.json 에서 정하므로 확장 프로그램을 다시 배포하지 않고 켜고 끌 수 있습니다. */
 const STATS={cfg:null,q:[],sid:String(Date.now()),
-  on(){try{const v=localStorage.getItem('adr.stats');return v==='1'||(v===null&&!!localStorage.getItem('adr.introOk'))}catch(e){return false}},
+  on(){try{return localStorage.getItem('adr.stats')==='1'}catch(e){return false}},
   cid(){try{let c=localStorage.getItem('adr.cid');if(!c){c=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));localStorage.setItem('adr.cid',c)}return c}catch(e){return 'anon'}},
   async load(){try{const u=IS_EXT?(CFG.remote?CFG.remote+'stats.json':''):(CFG.vendor||'')+'stats.json';if(!u)return;
     STATS.cfg=await (await fetch(u,{cache:'no-cache'})).json()}catch(e){}},

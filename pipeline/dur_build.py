@@ -18,6 +18,14 @@ def _kbase(n):
     n = re.sub(r"\(.*?\)|\[.*?\]|\s", "", n or "")
     return KSALT.sub("", n)
 
+# 같은 성분인데 원료 형태 이름이 붙은 id(예: "dilute nitroglycerin", "roxatidine granules 45 45")를 본래 성분 이름으로.
+# 이것을 하지 않으면 병용금기 자료에 있는 조합을 "없음"으로 보여 주게 됨 (2026-12-22 실데나필+질산염에서 발견).
+_FORM = re.compile(r"^diluted? |( (solution|granules|extended-release|spray dry powder|beta-cyclodextrin|hemi|\d+))+$")
+_SAME = {"isosorbide-5-mononitrate": "isosorbide mononitrate"}
+def _core(i):
+    while (j := _FORM.sub("", i)) != i: i = j
+    return _SAME.get(i, i)
+
 class Matcher:
     def __init__(self, drugs):
         self.rx = []
@@ -29,6 +37,8 @@ class Matcher:
         self.ko = collections.defaultdict(set)
         for d in drugs:
             if d.get("ko") and re.search(r"[가-힣]", d["ko"]): self.ko[_kbase(d["ko"])].add(d["id"])
+        self.core = collections.defaultdict(set)
+        for d in drugs: self.core[_core(d["id"])].add(d["id"])
         self.cache = {}
 
     def ids(self, eng, kor):
@@ -45,6 +55,9 @@ class Matcher:
             hit = [i for i, _ in self.rx if i.startswith(b + " ")][:1]
         if not hit and kor:
             hit = sorted(self.ko.get(_kbase(kor), ()))
+        if not hit: hit = sorted(self.core.get(_core(b), ()))
+        # 맞은 성분의 다른 원료 형태까지 모두 넣음
+        hit = hit + sorted({j for i in hit for j in self.core[_core(i)]} - set(hit))
         self.cache[k] = hit
         return hit
 
