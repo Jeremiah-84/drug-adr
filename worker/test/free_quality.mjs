@@ -3,6 +3,7 @@
    환자는 모두 지어낸 예시이고, 기대 답은 기준 원문의 숫자·조건만으로 정해지는 것만 골랐음 */
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
+import { CASES } from "./cases.mjs";
 const W = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), DATA = path.join(W, "..", "docs", "data", "crit");
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fq-")), "m.mjs");
 buildSync({ stdin: { contents: 'export * from "./src/free"; export { buildUser, checkQuotes, earlyVerdict } from "./src/judge";', resolveDir: W, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error" });
@@ -14,18 +15,6 @@ const VARIANTS = {   // 이름: [모델, 바꿀 설정, 입력·출력 100만 �
   "gpt-oss-120b": ["@cf/openai/gpt-oss-120b", { chat_template_kwargs: undefined, reasoning_effort: "medium" }, 31818, 68182],
   "solar-pro-4": ["solar-pro-4", { chat_template_kwargs: undefined, max_completion_tokens: undefined, max_tokens: 8000, reasoning_effort: "medium" }, 0, 0, "https://api.upstage.ai/v1/chat/completions"],   // 업스테이지 (UPSTAGE_API_KEY)
 };
-const DON = "20250501_2_0003", DXA = "20231229_6_0031", LIP = "20140301_1_0004", PRE = "20190901_6_0013", NCT = "20231229_6_0018";
-const CASES = [
-  ["도네페질 충족", "high", [DON], { test: "도네페질 5mg 경구", dx: "알츠하이머 치매 (경증)", results: "MMSE 20점, CDR 1", age: "65세 이상", sex: "여" }],
-  ["도네페질 점수 초과", "risk", [DON], { test: "도네페질 5mg 새로 시작", dx: "경도인지장애", results: "MMSE 28점, CDR 0.5, GDS 2", age: "65세 이상", sex: "남" }],
-  ["도네페질 검사 없음", "unclear", [DON], { test: "도네페질 5mg", dx: "알츠하이머 치매", sx: "1년 전부터 기억력 저하", age: "65세 이상", sex: "여" }],
-  ["골밀도 간격 부족", "risk", [DXA], { test: "골밀도검사(DXA) 추적", dx: "폐경 후 상태", prior: "5개월 전 골밀도검사 정상 (T-score -0.5)", age: "65세 이상", sex: "여", extra: "68세. 스테로이드 복용 없음, 부갑상선 질환 없음, 골절 없음" }],
-  ["골밀도 남 72세", "high", [DXA], { test: "골밀도검사(DXA) 중심골", dx: "골다공증 의심", prior: "골밀도검사 받은 적 없음", age: "65세 이상", sex: "남", extra: "72세" }],
-  ["스타틴 위험요인 3", "high", [LIP], { test: "로수바스타틴 10mg", dx: "순수 고콜레스테롤혈증, 고혈압", sx: "현재 흡연, 고혈압약 복용 중", results: "LDL-C 142 mg/dL, HDL-C 45, TG 130", sex: "남", extra: "52세" }],
-  ["스타틴 위험요인 0", "risk", [LIP], { test: "로수바스타틴 10mg 새로 시작", dx: "고콜레스테롤혈증", sx: "흡연 안 함, 고혈압·당뇨·심혈관질환·가족력 없음", results: "LDL-C 135 mg/dL, HDL-C 55, TG 110", sex: "여", extra: "45세" }],
-  ["프레가발린 병용", "risk", [PRE], { test: "프레가발린 75mg", dx: "당뇨병성 말초 신경병증성 통증", prior: "둘록세틴 60mg 복용 중이며 계속 함께 쓸 예정", age: "40~64세", sex: "남" }],
-  ["신경인지 57세", "risk", [NCT], { test: "신경인지기능검사(종합검사)", dx: "경도인지장애", results: "MMSE 26점, CDR 0.5", prior: "없음", age: "40~64세", sex: "여", extra: "57세" }],
-];
 const crit = k => ({ k, ...JSON.parse(fs.readFileSync(path.join(DATA, k.slice(0, 6) + ".json")))[k] });
 const acc = process.env.CLOUDFLARE_ACCOUNT_ID, tok = process.env.CLOUDFLARE_API_TOKEN;
 
