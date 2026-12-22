@@ -67,6 +67,13 @@ export function buildUser(crits: Crit[], p: Patient): string {
   return `<criteria>\n${c}\n</criteria>\n\n<patient>\n${pt || "(입력 없음)"}\n</patient>\n\n위 환자에게 "${esc((p.test || "").trim() || "이 검사·처방")}"를 할 때(또는 처방할 때) 급여 인정 가능성을 판정하세요.`;
 }
 
+/* 아직 쓰는 중인 JSON 답에서 이미 끝난 결론(verdict)과 요약(summary)만 꺼냄 → 근거를 다 쓰기 전에 먼저 보여 주기용 */
+export function earlyVerdict(partial: string): Pick<VerdictT, "verdict" | "summary"> | null {
+  const v = /^\s*\{\s*"verdict"\s*:\s*"(high|unclear|risk)"\s*,\s*"summary"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(partial);
+  if (!v) return null;
+  try { return { verdict: v[1] as VerdictT["verdict"], summary: JSON.parse(v[2]) }; } catch { return null; }
+}
+
 /* 인용이 원문에 실제로 있는지 (띄어쓰기·줄바꿈 차이는 무시) */
 const sq = (s: string) => s.replace(/\s+/g, "").replace(/[“”"'‘’]/g, "");
 export function checkQuotes(v: VerdictT, crits: Crit[]) {

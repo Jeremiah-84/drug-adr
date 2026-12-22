@@ -5,7 +5,7 @@
    - 요청 내용(환자 상태)은 기록하지 않음. */
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, SYSTEM, FIELDS, Verdict, buildUser, checkQuotes, findPII, type Crit, type Patient, type VerdictT } from "./judge";
+import { MODEL, SYSTEM, FIELDS, Verdict, buildUser, checkQuotes, earlyVerdict, findPII, type Crit, type Patient, type VerdictT } from "./judge";
 
 export interface Env {
   ANTHROPIC_API_KEY?: string;
@@ -24,18 +24,18 @@ const SHARDS = new Map<string, { at: number; m: Record<string, Omit<Crit, "k">> 
 /* 기준 원문은 공개 자료의 작은 조각(data/crit/<게시 연월>.json)에서 꺼냄. 무료 요금제 CPU 시간 안에 들도록 큰 파일은 안 읽음 */
 async function lookup(env: Env, keys: string[]): Promise<Crit[]> {
   const out: Crit[] = [];
-  for (const ym of [...new Set(keys.map(k => k.slice(0, 6)))]) {
-    if (!/^\d{6}$/.test(ym)) continue;
+  await Promise.all([...new Set(keys.map(k => k.slice(0, 6)))].map(async ym => {
+    if (!/^\d{6}$/.test(ym)) return;
     let sh = SHARDS.get(ym);
     if (!sh || Date.now() - sh.at > 6 * 3600e3) {
       const r = await fetch(`${env.CRITERIA_BASE}crit/${ym}.json`, { cf: { cacheTtl: 3600, cacheEverything: true } } as RequestInit);
-      if (r.status === 404) continue;
+      if (r.status === 404) return;
       if (!r.ok) throw new Error("criteria " + r.status);
       sh = { at: Date.now(), m: await r.json() };
       SHARDS.set(ym, sh);
     }
     for (const k of keys) if (k.startsWith(ym) && sh.m[k]) out.push({ k, ...sh.m[k] } as Crit);
-  }
+  }));
   return keys.map(k => out.find(c => c.k === k)).filter((c): c is Crit => !!c);
 }
 
@@ -52,6 +52,26 @@ function cors(origin: string, env: Env): Record<string, string> | null {
 }
 const json = (body: unknown, status: number, h: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers: { ...h, "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+
+type Send = (part: Record<string, unknown>) => void;
+type Result = { body: Record<string, unknown>; status: number };
+/* 한 줄에 JSON 하나씩 보냄(NDJSON): {early:…} 결론 먼저 → {done:…} 전체 답 또는 {error:…}.
+   예전 화면·확장은 stream 을 보내지 않으므로 지금처럼 JSON 한 덩어리를 받음 */
+function ndjson(run: (send: Send) => Promise<Result>, h: Record<string, string>, abort: () => void): Response {
+  const enc = new TextEncoder();
+  let open = true;
+  const body = new ReadableStream<Uint8Array>({
+    async start(c) {
+      const send: Send = o => { if (open) c.enqueue(enc.encode(JSON.stringify(o) + "\n")); };
+      send({ start: true });
+      const r = await run(send);
+      send(r.status === 200 ? { done: r.body } : r.body);
+      if (open) { open = false; c.close(); }
+    },
+    cancel() { open = false; abort(); },   // 화면을 닫거나 취소하면 AI 호출도 멈춤
+  });
+  return new Response(body, { status: 200, headers: { ...h, "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
+}
 
 async function countDay(env: Env, ip: string): Promise<string | null> {
   if (!env.KV) return null;
@@ -82,7 +102,7 @@ export default {
     const url = new URL(req.url);
     if (req.method !== "POST" || url.pathname !== "/judge") return json({ error: "없는 주소입니다." }, 404, h);
 
-    let body: { keys?: unknown; patient?: Patient };
+    let body: { keys?: unknown; patient?: Patient; stream?: unknown };
     try {
       if (+(req.headers.get("content-length") || 0) > 40000) throw 0;
       body = await req.json();
@@ -109,7 +129,13 @@ export default {
 
     if (env.MOCK === "1") {
       const v = MOCK_ANSWER(crits);
-      return json({ ...v, basis: checkQuotes(v, crits), model: "mock" }, 200, h);
+      const full = { ...v, basis: checkQuotes(v, crits), model: "mock" };
+      if (body.stream !== true) return json(full, 200, h);
+      return ndjson(async send => {
+        send({ early: { verdict: v.verdict, summary: v.summary } });
+        await new Promise(r => setTimeout(r, 1500));
+        return { body: full, status: 200 };
+      }, h, () => {});
     }
     if (!userKey) {
       if (!env.ANTHROPIC_API_KEY) return json({ error: "서버에 AI 키가 아직 설정되지 않았습니다." }, 503, h);
@@ -118,26 +144,42 @@ export default {
     }
 
     const client = new Anthropic({ apiKey: userKey || env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000 });
-    try {
-      const msg = await client.beta.messages.parse({
-        model: MODEL,
-        max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: "medium", format: zodOutputFormat(Verdict) },
-        system: SYSTEM,
-        messages: [{ role: "user", content: buildUser(crits, p) }],
-      });
-      if (msg.stop_reason === "refusal") return json({ error: "AI가 이 요청에 답하지 않았습니다. 입력을 바꿔 다시 해 주세요." }, 422, h);
-      if (msg.stop_reason === "max_tokens" || !msg.parsed_output) return json({ error: "AI 답이 중간에 끊겼습니다. 다시 해 주세요." }, 502, h);
-      const v = msg.parsed_output;
-      return json({ ...v, basis: checkQuotes(v, crits), model: msg.model }, 200, h);
-    } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) return json({ error: userKey ? "넣은 API 키가 맞지 않습니다." : "서버 AI 키에 문제가 있습니다." }, 502, h);
-      if (e instanceof Anthropic.RateLimitError) return json({ error: "AI 사용량이 몰렸습니다. 잠시 뒤 다시 해 주세요." }, 429, h);
-      if (e instanceof Anthropic.APIConnectionError) return json({ error: "AI 서버에 연결하지 못했습니다." }, 502, h);
-      if (e instanceof Anthropic.APIError) return json({ error: `AI 오류(${e.status ?? "?"})가 났습니다. 잠시 뒤 다시 해 주세요.` }, 502, h);
-      return json({ error: "판정 중 오류가 났습니다." }, 500, h);
-    }
+    const ctl = new AbortController();
+    const run = async (send?: Send): Promise<Result> => {
+      const err = (error: string, status: number): Result => ({ body: { error }, status });
+      try {
+        const stream = client.beta.messages.stream({
+          model: MODEL,
+          max_tokens: 16000,
+          betas: ["server-side-fallback-2026-07-01"],
+          fallbacks: "default",
+          output_config: { effort: "medium", format: zodOutputFormat(Verdict) },
+          system: SYSTEM,
+          messages: [{ role: "user", content: buildUser(crits, p) }],
+        }, { signal: ctl.signal });
+        if (send) {
+          let sent = false;
+          stream.on("text", (_d, snap) => {
+            if (sent) return;
+            const e = earlyVerdict(snap);
+            if (e) { sent = true; send({ early: e }); }
+          });
+        }
+        const msg = await stream.finalMessage();
+        if (msg.stop_reason === "refusal") return err("AI가 이 요청에 답하지 않았습니다. 입력을 바꿔 다시 해 주세요.", 422);
+        if (msg.stop_reason === "max_tokens" || !msg.parsed_output) return err("AI 답이 중간에 끊겼습니다. 다시 해 주세요.", 502);
+        const v = msg.parsed_output as VerdictT;
+        return { body: { ...v, basis: checkQuotes(v, crits), model: msg.model }, status: 200 };
+      } catch (e) {
+        if (e instanceof Anthropic.AuthenticationError) return err(userKey ? "넣은 API 키가 맞지 않습니다." : "서버 AI 키에 문제가 있습니다.", 502);
+        if (e instanceof Anthropic.RateLimitError) return err("AI 사용량이 몰렸습니다. 잠시 뒤 다시 해 주세요.", 429);
+        if (e instanceof Anthropic.APIConnectionError) return err("AI 서버에 연결하지 못했습니다.", 502);
+        if (e instanceof Anthropic.APIError) return err(`AI 오류(${e.status ?? "?"})가 났습니다. 잠시 뒤 다시 해 주세요.`, 502);
+        return err("판정 중 오류가 났습니다.", 500);
+      }
+    };
+    if (body.stream === true) return ndjson(run, h, () => ctl.abort());
+    const r = await run();
+    return json(r.body, r.status, h);
   },
 };
