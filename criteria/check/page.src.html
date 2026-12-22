@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>급여 조건 체크 시안</title>
+<meta name="claude:search" content="AI 없이 검사의 건강보험 급여 조건을 체크해 보는 의료진용 시안. 검사와 골다공증 약 23가지 중 하나를 고르고 상병코드와 질문 몇 개에 답하면 조건 맞음, 확인 필요, 본인부담 80~90%, 삭감 위험이 바로 나오고 빠진 조건과 고시 원문이 함께 보인다. 흰 바탕에 파란 선을 쓴 체크리스트 도구.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
+<style>
+/* 램플릿 의료진 화면과 같은 색·글꼴 (밝은 화면 하나) */
+:root{color-scheme:light;--bg:#fff;--paper:#fffdf8;--ink:#23201c;--muted:#5a544c;--line:#e4dfd6;--line2:#bdb5a8;--accent:#1d5f86;--soft:#e6eef4;--mid:#7a5410;--midsoft:#f6efe3;--hi:#a33a20;--hisoft:#fbeee9;--part:#5b3f7a;--partsoft:#f0ebf5;--head:"Noto Serif KR","Nanum Myeongjo","AppleMyungjo",serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+main,header>div,.pt>div{max-width:1180px;margin:0 auto;padding-inline:20px}
+header{border-top:5px solid var(--accent);padding-block:22px 18px}
+h1{font:400 2rem/1.25 var(--head);margin:0}
+header p{margin:8px 0 0;color:var(--muted);max-width:44em}
+.pt{background:var(--soft);padding-block:16px}
+.pt .f{display:grid;grid-template-columns:110px 150px minmax(0,1fr);gap:12px}
+label{display:block;font-size:.88rem;font-weight:600}
+input{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;border:1px solid var(--line2);border-radius:0;background:#fff;font-size:1rem;font-weight:400}
+.two{display:flex;margin-top:4px}.two button{flex:1;height:48px;border:1px solid var(--line2);background:#fff}.two button+button{border-left:0}
+[aria-pressed=true]{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.ex{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:.92rem}
+.ex button,.lk{min-height:44px;padding:0 14px;border:1px solid var(--line2);background:#fff}
+.ex button:hover,.tests button:hover,.q button:hover{border-color:var(--ink)}
+main{padding-block:22px 110px}
+.tests h2{font-size:.92rem;margin:0 0 8px}
+.tests{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px 28px}
+.tests div{display:flex;flex-wrap:wrap;gap:8px}
+.tests button{min-height:46px;padding:0 14px;border:1px solid var(--line2);background:#fff}
+.work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;margin-top:26px;padding-top:24px;border-top:1px solid var(--ink);align-items:start}
+.work h2{font:600 1.4rem/1.35 var(--head);margin:0}
+.sub{color:var(--muted);font-size:.92rem}
+.warn{background:var(--midsoft);color:var(--mid);padding:10px 14px;margin-top:12px;font-size:.92rem}
+.q{border:0;margin:22px 0 0;padding:0}
+.q legend{font-weight:700;padding:0;margin-bottom:2px}
+.q .h{display:block;color:var(--muted);font-size:.92rem}
+.q .o{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.q .o.s{flex-direction:row;flex-wrap:wrap}
+.q .o button{min-height:46px;padding:9px 14px;border:1px solid var(--line2);background:#fff;text-align:left;line-height:1.45}
+.q .o.s button{min-width:76px;text-align:center}
+.q .nu{display:flex;align-items:center;gap:8px;margin-top:8px}.q .nu input{width:110px;margin:0}
+.au{display:inline-block;font-size:.8rem;font-weight:600;color:var(--accent);background:var(--soft);padding:1px 8px;margin-left:6px}
+.v{border:1px solid;padding:18px 20px}
+.v>b{display:block;font:600 1.75rem/1.25 var(--head)}
+.v p{margin:6px 0 0}
+.ok{background:var(--soft);border-color:var(--accent)}.ok>b{color:var(--accent)}
+.check{background:var(--midsoft);border-color:var(--mid)}.check>b{color:var(--mid)}
+.part{background:var(--partsoft);border-color:var(--part)}.part>b{color:var(--part)}
+.risk{background:var(--hisoft);border-color:var(--hi)}.risk>b{color:var(--hi)}
+.cs{list-style:none;margin:16px 0 0;padding:0}
+.cs li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cs i{font-style:normal;font-weight:700;font-size:.92rem}
+.t i{color:var(--accent)}.u i{color:var(--mid)}.x i{color:var(--hi)}
+.cs small{display:block;font-size:.92rem;color:var(--muted)}
+aside h3{font-size:1rem;margin:24px 0 0}
+blockquote{margin:10px 0 0;padding:10px 14px;background:var(--paper);border:1px solid var(--line);font:400 .95rem/1.7 var(--head)}
+details{margin-top:12px;border:1px solid var(--line)}
+summary{padding:12px 14px;cursor:pointer;min-height:46px;font-size:.95rem}
+details pre{margin:0;padding:4px 14px 14px;white-space:pre-wrap;font:inherit;font-size:.92rem;max-height:420px;overflow:auto}
+a{color:var(--accent)}
+.lnk{display:inline-block;padding:10px 0;font-size:.92rem}
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.bar{display:none}
+@media(max-width:860px){
+ .work,.tests{grid-template-columns:minmax(0,1fr)}
+ .bar{display:flex;position:fixed;inset:auto 0 0;z-index:5;border-width:1px 0 0;align-items:center;gap:12px;padding:10px 20px;text-align:left;min-height:62px}
+ .bar>b{font-size:1.2rem;flex:1}.bar span{font-size:.92rem;text-decoration:underline}
+}
+@media(max-width:560px){h1{font-size:1.6rem}.pt .f{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.pt .f>:last-child{grid-column:1/-1}.tests button{padding:0 11px}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>급여 조건 체크 <span style="white-space:nowrap">시안</span></h1>
+<p>검사나 약을 고르고 몇 가지만 누르면 급여 조건에 맞는지 바로 나옵니다. AI를 쓰지 않고, 입력한 내용은 이 화면 밖으로 나가지 않습니다.</p>
+</div></header>
+<section class="pt" aria-label="환자"><div>
+<div class="f">
+<label>나이<input id="age" type="number" inputmode="numeric" min="0" max="120"></label>
+<div><span id="sexl" style="display:block;font-size:.88rem;font-weight:600;line-height:1.6">성별</span><div class="two" id="sex" role="group" aria-labelledby="sexl"><button type="button" data-v="남">남</button><button type="button" data-v="여">여</button></div></div>
+<label>상병코드 (여러 개는 쉼표로)<input id="dx" type="text" autocomplete="off" placeholder="예: R51, I10"></label>
+</div>
+<div class="ex" id="ex"><span>지어낸 예시 환자:</span></div>
+</div></section>
+<main>
+<section class="tests" id="tests" aria-label="검사 고르기"></section>
+<div class="work">
+<section id="qs"></section>
+<aside id="out" aria-live="polite"></aside>
+</div>
+<p class="foot">참고용입니다. 심평원 보험인정기준에 적힌 조건만 따지며, 심사위원 재량이나 지역·기관별 차이, 최근 개정은 반영하지 못할 수 있습니다. 규칙은 원문에서 뽑았고 아직 전문의 감수를 받지 않았습니다. 원문 자료 기준일은 {{V}}입니다. 환자 이름이나 등록번호는 적지 마세요.</p>
+</main>
+<button class="bar v" id="bar" type="button"></button>
+<script>
+/*RULES*/
+</script>
+<script>
+{
+const SRC = /*SRC*/null, {T, run} = window.CHECK, $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LAB = {ok:'조건 맞음', check:'확인 필요', part:'선별급여', risk:'삭감 위험'};
+const EX = [
+ ['두통 72세', {age:72, sex:'남', dx:'R51, C61'}, 'bmri', {red:['r4'], cnt:'first'}],
+ ['손 저림 52세', {age:52, sex:'여', dx:'G56.0'}, 'ncs', {ex:['ncs','f'], sx:'y', sign:'y', side:'1'}],
+ ['기억력 저하 58세', {age:58, sex:'여', dx:'F06.7'}, 'sna', {kind:'gen', mm:26, cdr:'0.5', cnt:'first'}],
+ ['코골이 49세', {age:49, sex:'남', dx:'G47.3, I10'}, 'psg', {sx:'y', cnt:'first', fac:'y'}],
+ ['골다공증 72세', {age:72, sex:'여', dx:'M81.0'}, 'binj', {drug:'dmab', why:'t25', dur:'in', gap:'ok', co:'vd'}],
+ ['어지럼 45세', {age:45, sex:'여', dx:'H81.1'}, 'vng', {ex:['b1','b2','c1']}],
+];
+let S = {p:{}, id:'bmri', a:{}};
+const use = e => { S = JSON.parse(JSON.stringify({p:e[1], id:e[2], a:{[e[2]]:e[3]}})); fill(); draw(); };
+const fill = () => { $('age').value = S.p.age ?? ''; $('dx').value = S.p.dx || ''; };
+const pt = () => ({...S.p});
+$('ex').insertAdjacentHTML('beforeend', EX.map((e,i) => `<button type="button" id="ex${i}">${esc(e[0])}</button>`).join('') + '<button type="button" id="clr">새 환자</button>');
+EX.forEach((e,i) => $('ex'+i).onclick = () => use(e));
+$('clr').onclick = () => { S = {p:{}, id:S.id, a:{}}; fill(); draw(); };
+$('tests').innerHTML = [['focus','올해 집중심사 대상'],['neuro','신경과에서 자주 내는 검사'],['lab','자주 내는 혈액검사'],['bone','골밀도검사와 골다공증 약']].map(([g,n]) => `<section><h2>${n}</h2><div>${T.filter(t => t.g === g).map(t => `<button type="button" data-t="${t.id}">${esc(t.n)}</button>`).join('')}</div></section>`).join('');
+$('tests').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { S.id = b.dataset.t; draw(); $('qs').scrollIntoView({block:'start'}); } };
+$('sex').onclick = e => { const b = e.target.closest('button'); if (b) { S.p.sex = S.p.sex === b.dataset.v ? undefined : b.dataset.v; draw(); } };
+$('age').oninput = e => { const n = parseFloat(e.target.value); S.p.age = isNaN(n) ? undefined : n; draw(); };
+$('dx').oninput = e => { S.p.dx = e.target.value; draw(); };
+const hira = k => { const [a,b,c] = k.split('_'); return `https://www.hira.or.kr/rc/insu/insuadtcrtr/InsuAdtCrtrPopup.do?mtgHmeDd=${a}&sno=${b}&mtgMtrRegSno=${c}`; };
+
+function qhtml(q, use, au) {
+  const v = use[q.k], tag = au.includes(q.k) ? '<span class="au">상병으로 자동 체크</span>' : '';
+  const btn = (val, t) => `<button type="button" id="b-${q.k}-${esc(val)}" data-k="${q.k}" data-v="${esc(val)}" aria-pressed="${Array.isArray(v) ? v.includes(val) : v === val}">${esc(t)}</button>`;
+  const body = q.type === 'num' ? `<div class="nu"><input type="number" inputmode="decimal" id="n-${q.k}" data-n="${q.k}" value="${v ?? ''}" aria-label="${esc(q.t)}"><span>${esc(q.unit)}</span></div>`
+    : q.type === 'yn' ? `<div class="o s">${btn('y','예')}${btn('n','아니오')}</div>`
+    : `<div class="o${q.o.every(o => o[1].length < 8) ? ' s' : ''}">${q.o.map(o => btn(o[0], o[1])).join('')}</div>`;
+  return `<fieldset class="q"><legend>${esc(q.t)}${q.type === 'many' ? ' <span class="sub">(여러 개 가능)</span>' : ''}${tag}</legend>${q.h ? `<span class="h">${esc(q.h)}</span>` : ''}${body}</fieldset>`;
+}
+function draw(skipQ) {
+  const t = T.find(x => x.id === S.id), a = S.a[S.id] || (S.a[S.id] = {}), {qs, use, auto, r} = run(t, a, pt());
+  document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === S.id));
+  document.querySelectorAll('#sex button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.p.sex));
+  const sig = JSON.stringify([S.id, qs.map(q => [q.k, q.t, q.h, q.o && q.o.length])]);
+  if (!(skipQ && sig === draw.sig)) {
+    const f = document.activeElement && document.activeElement.id;
+    $('qs').innerHTML = `<h2>${esc(t.n)}</h2><div class="sub">${esc(t.sub)}</div>${t.warn ? `<div class="warn">${esc(t.warn)}</div>` : ''}` + qs.map(q => qhtml(q, use, auto)).join('');
+    if (f && $(f) && document.activeElement !== $(f)) $(f).focus({preventScroll:true});
+  }
+  draw.sig = sig;
+  const lab = r.label || LAB[r.v], ord = {false:0, null:1, true:2}, st = {false:['x','✕ 안 맞음'], null:['u','? 확인'], true:['t','✓ 맞음']};
+  const cs = [...r.conds].sort((x,y) => ord[x.s] - ord[y.s]);
+  const keys = (t.only && t.only(use)) || t.src, cite = t.cite.filter(c => keys.includes(c[0]));
+  $('out').innerHTML = `<div class="v ${r.v}"><b>${esc(lab)}</b><p>${esc(r.say)}</p>${r.note ? `<p>${esc(r.note)}</p>` : ''}</div>
+<ul class="cs">${cs.map(c => `<li class="${st[c.s][0]}"><i>${st[c.s][1]}</i><span>${esc(c.t)}${c.s !== true && c.fix ? `<small>${esc(c.fix)}</small>` : ''}</span></li>`).join('')}</ul>
+${cite.length ? `<h3>근거 원문</h3>${cite.map(c => `<blockquote>${esc(c[1])}</blockquote>`).join('')}` : ''}
+${keys.map(k => `<details><summary>${esc(SRC[k].t)} <span class="sub">${esc(SRC[k].b)}</span></summary><pre>${esc(SRC[k].x)}
+
+<a href="${hira(k)}" target="_blank" rel="noopener">심평원에서 보기</a></pre></details>`).join('')}
+${(t.web || []).map(w => `<div><a class="lnk" href="${w[1]}" target="_blank" rel="noopener">${esc(w[0])}</a></div>`).join('')}`;
+  $('bar').className = 'bar v ' + r.v; $('bar').innerHTML = `<b>${esc(lab)}</b><span>이유 보기</span>`;
+}
+$('bar').onclick = () => $('out').scrollIntoView({block:'start'});
+$('qs').onclick = e => {
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const t = T.find(x => x.id === S.id), a = S.a[S.id], {qs, use} = run(t, a, pt()), k = b.dataset.k, v = b.dataset.v, q = qs.find(x => x.k === k);
+  if (q.type === 'many') { let c = [...(use[k] || [])]; c = c.includes(v) ? c.filter(x => x !== v) : v === 'none' ? ['none'] : [...c.filter(x => x !== 'none'), v]; a[k] = c.length ? c : undefined; }
+  else a[k] = use[k] === v ? undefined : v;
+  draw();
+};
+$('qs').oninput = e => { const k = e.target.dataset.n; if (!k) return; const n = parseFloat(e.target.value); S.a[S.id][k] = isNaN(n) ? undefined : n; draw(true); };
+const hot = window.claude && window.claude.hot, start = d => { if (d && d.id && T.some(t => t.id === d.id)) { S = d; fill(); draw(); } else use(EX[0]); };
+if (hot && hot.snapshot) hot.snapshot(() => S);
+if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+}
+</script>
+</body>
+</html>
