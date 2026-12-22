@@ -47,7 +47,7 @@ web = web.replace('<meta name="theme-color" content="#1f6f5c">', '<meta name="th
 web = web.replace("</head>", '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
                   '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+KR:wght@400;600&display=swap">\n</head>', 1)
 web = web.replace("<body>", '<body>\n<header class="lp-top"><div class="lp-in"><a class="lp-logo" href="https://lamplit.kr/" aria-label="램플릿 Lamplit 처음으로">Lamplit</a>'
-                  '<nav class="lp-nav" aria-label="주 메뉴"><a href="https://lamplit.kr/find/">찾기</a><a href="https://lamplit.kr/my/">내 약</a><a href="https://lamplit.kr/share/">나누기</a><a href="https://lamplit.kr/pro/" aria-current="page">의료진</a></nav></div></header>', 1)
+                  '<nav class="lp-nav" aria-label="주 메뉴"><a href="https://lamplit.kr/find/">증상·약</a><a href="https://lamplit.kr/my/">내 약</a><a href="https://lamplit.kr/share/">지원제도</a><a href="https://lamplit.kr/pro/" aria-current="page">의료진</a></nav></div></header>', 1)
 web = web.replace("</body>", '<footer class="lp-foot"><div class="lp-in"><a href="https://lamplit.kr/about/">만든 사람과 원칙</a><a href="https://lamplit.kr/privacy/">개인정보처리방침</a>'
                   '<a href="https://lamplit.kr/about/#report">오류 알리기</a><br>운영: 노트랩(NoteLab) · 감수: 신경과 전문의 김경우</div></footer>\n</body>', 1)
 assert web.count('class="lp-top"') == 1 and web.count('class="lp-foot"') == 1
