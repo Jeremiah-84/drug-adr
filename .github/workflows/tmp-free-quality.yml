@@ -15,6 +15,7 @@ jobs:
         with: { node-version: "22" }
       - name: 토큰 종류 확인 (번호 앞 6자리만)
         run: |
+          echo "시험용 토큰 있음=$HAS / 배포 토큰과 같음=$SAME"
           for u in user/tokens/verify "accounts/$A/tokens/verify"; do
             curl -s "https://api.cloudflare.com/client/v4/$u" -H "Authorization: Bearer $T" | jq -c --arg k "${u%%/*}" '{k:$k, ok:.success, id:(.result.id//""|.[0:6]), status:.result.status, e:[.errors[]?.code]}'
           done
@@ -22,6 +23,8 @@ jobs:
             echo "$u $(curl -s -o /dev/null -w '%{http_code}' "https://api.cloudflare.com/client/v4/accounts/$A/$u" -H "Authorization: Bearer $T")"
           done
         env:
+          HAS: ${{ secrets.WORKERS_AI_TOKEN != '' }}
+          SAME: ${{ secrets.WORKERS_AI_TOKEN == secrets.CLOUDFLARE_API_TOKEN }}
           T: ${{ secrets.WORKERS_AI_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm ci
