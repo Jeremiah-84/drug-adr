@@ -67,5 +67,11 @@
   "at": "2026-12-21T09:03:57+00:00",
   "found_on_account": true,
   "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
+ },
+ "1222-tremor": {
+  "media_id": "18164442364512521",
+  "at": "2026-12-22T09:03:53+00:00",
+  "found_on_account": true,
+  "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
  }
 }
