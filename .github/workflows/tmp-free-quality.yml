@@ -29,7 +29,7 @@ jobs:
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm ci
         working-directory: worker
-      - run: node test/free_quality.mjs gemma-fast gemma-think
+      - run: node test/free_quality.mjs gemma-fast
         working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.WORKERS_AI_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}

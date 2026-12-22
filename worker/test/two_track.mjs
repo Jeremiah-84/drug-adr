@@ -57,6 +57,11 @@ ok("무료: 생각 과정의 초안이 아니라 답의 결론을 먼저 보냄"
 ok("무료: track·인용 확인·이유·조건·길", d.track === "free" && d.basis[0].verified && d.reasons.length === 1 && d.conditions.length === 1 && d.ways.length === 1 && d.missing.length === 1);
 ok("무료: Claude(서버 키)를 부르지 않음", claudeCalls === 0 && freeCalls === 1);
 ok("무료: 생각 끔, 이어 받기, 형식 안내", lastInput.stream && lastInput.chat_template_kwargs.enable_thinking === false && lastInput.messages[0].content.includes('"conditions"'));
+freeText = "검토:\n1. 해당 항목 확인\n" + JSON.stringify({ ...good, summary: "기준 SYM 160", basis: [{ key: key + "_가_1", quote, meaning: "뜻" }, { text: quote, meaning: "뜻" }] }).replace("SYM", "\\ge");
+L = await lines(await call(true)); d = L.at(-1).done;
+ok("무료: 앞의 검토 메모는 빼고 결론을 먼저 보냄", L[1].early?.verdict === "unclear" && d?.verdict === "unclear" && !JSON.stringify(L).includes("해당 항목 확인"));
+ok("무료: 근거 key가 틀리거나 빠져도 원문에서 찾아 바로잡음", d?.basis.length === 2 && d.basis.every(b => b.verified && b.key === key));
+freeText = ans; freeCalls = 1;
 let r = await call(false), j = await r.json(); ok("무료: 예전 화면은 JSON 한 덩어리", r.status === 200 && j.verdict === "unclear" && j.missing.length === 1);
 shape = "old"; ok("무료: {response} 형식 조각도 읽음", (await lines(await call(true))).at(-1).done?.verdict === "unclear"); shape = "openai";
 freeText = "```json\n" + ans + "\n```"; L = await lines(await call(true)); ok("무료: 코드 블록으로 감싸도 읽음", !!L[1].early && !!L.at(-1).done);
