@@ -263,7 +263,7 @@ async function readAnswer(r) {
 function renderEarly(e) {
   const [vt, vc] = VERD[e.verdict] || VERD.unclear;
   $('aiGo').textContent = '근거 정리 중…';
-  $('aiOut').innerHTML = `<section class="verdict ${vc}"><div class="vt">${vt}</div><div>${esc(e.summary || '')}</div><div class="hint">근거 원문을 찾아 정리하는 중입니다. 근거를 보기 전에는 결론만으로 판단하지 마세요.</div></section>`;
+  $('aiOut').innerHTML = `<section class="verdict ${vc}"><div class="vt">${vt}</div><div>${esc(e.summary || '')}</div><div class="hint">이유와 필요한 조건, 근거 원문을 정리하는 중입니다. 근거를 보기 전에는 결론만으로 판단하지 마세요.</div></section>`;
 }
 function renderVerdict(d, keys) {
   const [vt, vc] = VERD[d.verdict] || VERD.unclear;
@@ -273,10 +273,16 @@ function renderVerdict(d, keys) {
     const link = it ? `<a href="${HIRA}mtgHmeDd=${esc(k[0])}&sno=${esc(k[1])}&mtgMtrRegSno=${esc(k[2])}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>` : '';
     return `<li><blockquote>${esc(b.quote)}</blockquote>${esc(b.meaning)}<div class="src">${b.verified ? '<span class="badge b-ok">원문과 일치</span>' : '<span class="badge b-no">원문에서 못 찾음 · 직접 확인</span>'} ${link}</div></li>`;
   }).join('');
+  const ST = { unmet: ['b-no', '✕ 안 맞음'], unknown: ['b-rev', '? 확인 필요'], met: ['b-ok', '✓ 맞음'] };   // 안 맞는 것부터
+  const conds = Object.entries(ST).flatMap(([s, [cl, nm]]) => (d.conditions || []).filter(c => c.status === s)
+    .map(c => `<li><span class="badge ${cl}">${nm}</span> ${esc(c.text)}${c.now ? ` <small class="hint">→ ${esc(c.now)}</small>` : ''}</li>`)).join('');
   $('aiOut').innerHTML = `<section class="verdict ${vc}">
     <div class="vt">${vt}</div><div>${esc(d.summary || '')}</div>
+    ${li(d.reasons) ? `<h3>${d.verdict === 'risk' ? '왜 삭감 위험인가요' : '왜 애매한가요'}</h3><ul>${li(d.reasons)}</ul>` : ''}
+    ${li(d.ways) ? `<h3>이런 경우라면 급여가 가능해요</h3><ul>${li(d.ways)}</ul><div class="hint">환자가 실제로 해당할 때만 적용됩니다.</div>` : ''}
+    ${conds ? `<h3>조건 하나씩 보기</h3><ul>${conds}</ul>` : ''}
     ${basis ? `<h3>근거 원문</h3><ul>${basis}</ul>` : ''}
-    ${(d.missing || []).length ? `<h3>빠졌거나 확인할 조건</h3><ul>${li(d.missing)}</ul>` : ''}
+    ${!conds && (d.missing || []).length ? `<h3>빠졌거나 확인할 조건</h3><ul>${li(d.missing)}</ul>` : ''}
     ${d.chart_note ? `<h3>차트에 적어 두면 좋은 문구</h3><div class="note" id="aiNote">${esc(d.chart_note)}</div><div class="row"><button class="ghost" type="button" id="aiCopy">문구 복사</button><span class="hint">[ ] 부분은 실제 내용으로 채우세요.</span></div>` : ''}
     ${(d.cautions || []).length ? `<h3>주의</h3><ul>${li(d.cautions)}</ul>` : ''}
     <div class="disc">참고용 · 기준 ${keys.length}건으로 판정 · 실제 심사와 다를 수 있습니다.</div></section>`;

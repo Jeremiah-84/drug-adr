@@ -5,7 +5,7 @@
    - 요청 내용(환자 상태)은 기록하지 않음. */
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { MODEL, SYSTEM, FIELDS, Verdict, buildUser, checkQuotes, earlyVerdict, findPII, type Crit, type Patient, type VerdictT } from "./judge";
+import { MODEL, SYSTEM, FIELDS, Verdict, buildUser, checkQuotes, earlyVerdict, findPII, missingOf, type Crit, type Patient, type VerdictT } from "./judge";
 
 export interface Env {
   ANTHROPIC_API_KEY?: string;
@@ -91,7 +91,14 @@ const MOCK_ANSWER = (crits: Crit[]): VerdictT => ({
   verdict: "unclear",
   summary: "시험용 예시 답입니다. 실제 AI 판정이 아닙니다.",
   basis: crits.slice(0, 1).map(c => ({ key: c.k, quote: c.x.split(/\n|(?<=다\.)\s/)[0].trim().slice(0, 120), meaning: "예시 설명" })),
-  missing: ["예시: 이전 검사 날짜"], chart_note: "예시: [증상 시작일] 부터 지속되는 …", cautions: ["예시 주의점"],
+  reasons: ["예시: 두통이 언제 시작됐는지 입력에 없어 원문의 조건에 맞는지 알 수 없습니다."],
+  conditions: [
+    { text: "예시: 신경학적 이상 소견", status: "met", now: "왼쪽 근력 저하" },
+    { text: "예시: 이전 검사 날짜", status: "unknown", now: "마지막 검사 날짜를 확인하세요" },
+    { text: "예시: 인정 상병", status: "unmet", now: "입력된 상병은 목록에 없음" },
+  ],
+  ways: ["예시: 환자가 실제로 신경학적 이상을 보이고 마지막 검사 뒤 정해진 기간이 지났다면"],
+  chart_note: "예시: [증상 시작일] 부터 지속되는 …", cautions: ["예시 주의점"],
 });
 
 export default {
@@ -129,7 +136,7 @@ export default {
 
     if (env.MOCK === "1") {
       const v = MOCK_ANSWER(crits);
-      const full = { ...v, basis: checkQuotes(v, crits), model: "mock" };
+      const full = { ...v, missing: missingOf(v), basis: checkQuotes(v, crits), model: "mock" };
       if (body.stream !== true) return json(full, 200, h);
       return ndjson(async send => {
         send({ early: { verdict: v.verdict, summary: v.summary } });
@@ -169,7 +176,7 @@ export default {
         if (msg.stop_reason === "refusal") return err("AI가 이 요청에 답하지 않았습니다. 입력을 바꿔 다시 해 주세요.", 422);
         if (msg.stop_reason === "max_tokens" || !msg.parsed_output) return err("AI 답이 중간에 끊겼습니다. 다시 해 주세요.", 502);
         const v = msg.parsed_output as VerdictT;
-        return { body: { ...v, basis: checkQuotes(v, crits), model: msg.model }, status: 200 };
+        return { body: { ...v, missing: missingOf(v), basis: checkQuotes(v, crits), model: msg.model }, status: 200 };
       } catch (e) {
         if (e instanceof Anthropic.AuthenticationError) return err(userKey ? "넣은 API 키가 맞지 않습니다." : "서버 AI 키에 문제가 있습니다.", 502);
         if (e instanceof Anthropic.RateLimitError) return err("AI 사용량이 몰렸습니다. 잠시 뒤 다시 해 주세요.", 429);

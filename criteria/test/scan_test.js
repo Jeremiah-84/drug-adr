@@ -23,7 +23,7 @@ const cell = (t, x, y, w = 60) => ({ t, x, y, w, h: 16 });
       if (u.pathname === '/me') return q.headers().authorization === 'Bearer ' + T0 ? J(200, { user: { nick: '시험의사', status } }) : J(401, { error: 'x' });
       return J(200, { ok: true });
     }
-    if (u.pathname === '/judge') { judged = JSON.parse(q.postData()); return J(200, { verdict: 'unclear', summary: '시험', basis: [], missing: [], cautions: [] }); }
+    if (u.pathname === '/judge') { judged = JSON.parse(q.postData()); return J(200, { verdict: 'unclear', summary: '3주 된 새 두통이지만 신경학적 이상 여부가 적혀 있지 않습니다.', reasons: ['원문은 신경학적 이상이나 갑작스러운 심한 두통을 요구하는데, 입력에는 두통 기간만 있습니다.'], ways: ['환자에게 실제로 신경학적 검진 이상이 있고 그 내용이 차트에 적혀 있다면'], conditions: [{ text: '두통 양상의 변화', status: 'met', now: '3주 전 새로 시작' }, { text: '신경학적 검진 이상 (다음 중 하나)', status: 'unknown', now: '검진 결과를 확인하세요' }], basis: [], missing: ['중복이면 안 보임'], chart_note: '', cautions: [] }); }
     return r.abort();
   });
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker'), id = new URL(sw.url()).host;
@@ -61,6 +61,11 @@ const cell = (t, x, y, w = 60) => ({ t, x, y, w, h: 16 });
   await fr.evaluate(() => { document.getElementById('pDx').value += '; 직접 적음'; }); await scan(); r = await v();
   ok('다시 읽어도 겹치지 않고 직접 적은 글은 남음', () => { assert.equal(r.pDx.split('편두통').length, 2); assert(r.pDx.includes('직접 적음')); });
   await p.bringToFront(); await f.locator('#aiGo').click(); await f.locator('.verdict').waitFor();
+  await fr.evaluate(() => document.querySelector('.verdict').scrollIntoView()); await shot('4-verdict.png');
+  const vt = await f.locator('.verdict').innerText();
+  ok('애매하면 이유·가능한 경우·조건 표가 보이고 확인할 것이 먼저', () => { for (const s of ['왜 애매한가요', '이런 경우라면 급여가 가능해요', '조건 하나씩 보기']) assert(vt.includes(s), s); assert(vt.indexOf('확인 필요') < vt.indexOf('✓ 맞음')); assert(!vt.includes('중복이면')); });
+  await fr.evaluate(() => renderVerdict({ verdict: 'high', summary: 'x', missing: ['예전 서버 답'] }, ['k'])); const old = await f.locator('.verdict').innerText();
+  ok('예전 서버 답도 그대로 보임', () => assert(old.includes('예전 서버 답') && !old.includes('왜 ')));
   ok('판정에는 칸 내용만 감', () => { assert.equal(judged.patient.age, '65세 이상'); assert(!/홍길동|590312|독감/.test(JSON.stringify(judged))); });
   const ex = (items) => fr.evaluate(i => extractPatient([i], { dn: DN, mask: maskPII, now: new Date(2026, 11, 22) }), items);
   let e = await ex([cell('이름', 0, 0), cell('성별', 80, 0), cell('나이', 160, 0), cell('김영희', 0, 20), cell('F', 80, 20), cell('45', 160, 20), cell('이철수', 0, 40), cell('M', 80, 40), cell('70', 160, 40)]);
