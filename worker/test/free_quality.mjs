@@ -12,6 +12,7 @@ const VARIANTS = {   // 이름: [모델, 바꿀 설정, 입력·출력 100만 �
   "gemma-think": ["@cf/google/gemma-4-26b-a4b-it", {}, 9091, 27273],
   "gemma-fast": ["@cf/google/gemma-4-26b-a4b-it", { chat_template_kwargs: { enable_thinking: false } }, 9091, 27273],
   "gpt-oss-120b": ["@cf/openai/gpt-oss-120b", { chat_template_kwargs: undefined, reasoning_effort: "medium" }, 31818, 68182],
+  "solar-pro-4": ["solar-pro-4", { chat_template_kwargs: undefined, max_completion_tokens: undefined, max_tokens: 8000, reasoning_effort: "medium" }, 0, 0, "https://api.upstage.ai/v1/chat/completions"],   // 업스테이지 (UPSTAGE_API_KEY)
 };
 const DON = "20250501_2_0003", DXA = "20231229_6_0031", LIP = "20140301_1_0004", PRE = "20190901_6_0013", NCT = "20231229_6_0018";
 const CASES = [
@@ -29,11 +30,11 @@ const crit = k => ({ k, ...JSON.parse(fs.readFileSync(path.join(DATA, k.slice(0,
 const acc = process.env.CLOUDFLARE_ACCOUNT_ID, tok = process.env.CLOUDFLARE_API_TOKEN;
 
 async function one(name, [label, want, keys, patient]) {
-  const [model, patch, inN, outN] = VARIANTS[name], crits = keys.map(crit), t0 = Date.now(), r = { name, label, want };
+  const [model, patch, inN, outN, url] = VARIANTS[name], crits = keys.map(crit), t0 = Date.now(), r = { name, label, want };
   let usage;
   const ai = { async run(_m, input, { signal }) {
-    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acc}/ai/run/${model}`, { method: "POST", signal,
-      headers: { authorization: `Bearer ${tok}`, "content-type": "application/json" }, body: JSON.stringify({ ...input, ...patch, stream_options: { include_usage: true } }) });
+    const res = await fetch(url || `https://api.cloudflare.com/client/v4/accounts/${acc}/ai/run/${model}`, { method: "POST", signal,
+      headers: { authorization: `Bearer ${url ? process.env.UPSTAGE_API_KEY : tok}`, "content-type": "application/json" }, body: JSON.stringify({ ...(url ? { model } : {}), ...input, ...patch, stream_options: { include_usage: true } }) });
     if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
     const [a, b] = res.body.tee();
     usage = new Response(b).text().then(t => { r.head = t.slice(0, 400); const m = [...t.matchAll(/"prompt_tokens":(\d+).*?"completion_tokens":(\d+)/g)].at(-1); return m && [+m[1], +m[2]]; }).catch(() => null);
@@ -49,12 +50,14 @@ async function one(name, [label, want, keys, patient]) {
   } catch (e) { r.ms = Date.now() - t0; r.error = String(e.message).slice(0, 400); }
   return r;
 }
-const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VARIANTS);
-const probe = await one(names[0], CASES[0]);
-if (/HTTP 40[13]/.test(probe.error || "")) { console.log("권한 없음:", probe.error); process.exit(2); }
-const all = [probe];
+const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VARIANTS).filter(n => (n.startsWith("solar") ? process.env.UPSTAGE_API_KEY : tok));
+const all = [];
+for (const n of [...names]) {   // 먼저 한 건씩: 권한이 없는 곳은 빼고 진행
+  const p = await one(n, CASES[0]);
+  if (/HTTP 40[0-4]/.test(p.error || "")) { console.log("못 부름:", n, p.error); names.splice(names.indexOf(n), 1); process.exitCode = 2; } else all.push(p);
+}
 await Promise.all(names.map(async n => {
-  const q = CASES.filter((_, i) => !(n === names[0] && i === 0));
+  const q = CASES.slice(1);
   await Promise.all([0, 1, 2].map(async () => { while (q.length) all.push(await one(n, q.shift())); }));
 }));
 for (const n of names) {
