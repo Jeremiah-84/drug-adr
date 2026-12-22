@@ -82,7 +82,7 @@ async function countDay(env: Env, ip: string): Promise<string | null> {
   if (!env.KV) return null;
   try {
     const day = new Date().toISOString().slice(0, 10);
-    const lim = +(env.DAILY_LIMIT || 10), tot = +(env.DAILY_TOTAL || 70);
+    const lim = +(env.DAILY_LIMIT || 20), tot = +(env.DAILY_TOTAL || 150);
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${ip}`));
     const ik = `ip:${day}:${[...new Uint8Array(hash)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("")}`, ak = `all:${day}`;
     const [a, b] = await Promise.all([env.KV.get(ik), env.KV.get(ak)]);

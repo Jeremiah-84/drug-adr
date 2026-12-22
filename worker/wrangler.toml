@@ -7,8 +7,8 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 CRITERIA_BASE = "https://jeremiah-84.github.io/drug-adr/data/"
 ALLOWED_ORIGINS = "https://jeremiah-84.github.io,https://lamplit.kr"
-DAILY_LIMIT = "10"     # 무료 판정: 한 인터넷 주소(IP)당 하루 횟수
-DAILY_TOTAL = "70"     # 무료 판정: 전체 하루 횟수. 한 번에 약 130 Neurons 로 어림해 무료 한도 10,000 안에 들게 잡음(실측 전)
+DAILY_LIMIT = "20"     # 무료 판정: 한 인터넷 주소(IP)당 하루 횟수
+DAILY_TOTAL = "150"    # 무료 판정: 전체 하루 횟수. 실측 한 번에 35~79 Neurons(기준 1~2건). 기준을 여러 건 고르는 경우까지 보고 무료 한도 10,000 안에 들게 잡음
 
 # 무료 판정에 쓰는 Cloudflare Workers AI
 [ai]

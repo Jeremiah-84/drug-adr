@@ -237,7 +237,7 @@ async function judge() {
   for (const [re, name] of PII) if (re.test(all)) { aiMsg(`개인정보(${name})가 들어 있는 것 같아 보내지 않았습니다. 지우고 다시 눌러 주세요.`); return; }
   const key = $('aiKey').value.trim();
   if ($('aiKeySave').checked && key) localStorage.setItem(KEY_LS, key); else localStorage.removeItem(KEY_LS);
-  AI.busy = true; $('aiGo').disabled = true; $('aiGo').textContent = '판정 중… (1분쯤 걸릴 수 있어요)';
+  AI.busy = true; $('aiGo').disabled = true; $('aiGo').textContent = $('aiKey').value.trim() ? '판정 중… (1분쯤 걸릴 수 있어요)' : '판정 중… (보통 10~20초)';
   $('aiOut').innerHTML = '<div class="hint">원문과 환자 상태를 맞춰 보는 중입니다…</div>';
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
@@ -293,7 +293,7 @@ function renderVerdict(d, keys) {
     ${!conds && (d.missing || []).length ? `<h3>빠졌거나 확인할 조건</h3><ul>${li(d.missing)}</ul>` : ''}
     ${d.chart_note ? `<h3>차트에 적어 두면 좋은 문구</h3><div class="note" id="aiNote">${esc(d.chart_note)}</div><div class="row"><button class="ghost" type="button" id="aiCopy">문구 복사</button><span class="hint">[ ] 부분은 실제 내용으로 채우세요.</span></div>` : ''}
     ${(d.cautions || []).length ? `<h3>주의</h3><ul>${li(d.cautions)}</ul>` : ''}
-    <div class="disc">${d.track === 'free' ? '무료 판정 (Gemma 4) · 작은 모델이라 근거 원문을 꼭 확인하세요 · ' : d.track === 'own' ? '본인 키 판정 (Claude) · ' : ''}참고용 · 기준 ${keys.length}건으로 판정 · 실제 심사와 다를 수 있습니다.</div></section>`;
+    <div class="disc">${d.track === 'free' ? '무료 판정 (Gemma 4) · 작은 모델이라 근거 원문과 차트 문구를 꼭 확인하세요 · ' : d.track === 'own' ? '본인 키 판정 (Claude) · ' : ''}참고용 · 기준 ${keys.length}건으로 판정 · 실제 심사와 다를 수 있습니다.</div></section>`;
   const c = $('aiCopy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(d.chart_note); c.textContent = '복사됨'; } catch (e) { c.textContent = '복사 실패'; } };
 }
 

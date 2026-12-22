@@ -7,7 +7,7 @@
 - 이 서버 → AI: 기준 **원문은 서버가 공개 자료(`data/crit/<연월>.json` 조각)에서 직접 꺼내** 붙임. 그래서 이 서버로 아무 질문이나 할 수 없음.
 - 답: 인정 가능성(높음/애매/삭감 위험), 근거 원문 인용(원문에 실제로 있는지 서버가 다시 확인), 빠진 조건, 차트 문구, 주의점.
 - 주민번호·전화·이메일·「이름:」 같은 개인정보가 보이면 브라우저와 서버 둘 다 보내지 않음. 요청 내용은 기록하지 않음.
-- 무료 한도: Cloudflare 계정 전체에서 하루 10,000 Neurons(매일 한국 시간 오전 9시 초기화). 그 안에 들도록 IP당 하루 `DAILY_LIMIT`회, 전체 `DAILY_TOTAL`회로 막음. IP당 1분 6회 제한도 있음. Workers **유료** 요금제 계정이면 10,000을 넘는 만큼 요금이 붙음.
+- 무료 한도: Cloudflare 계정 전체에서 하루 10,000 Neurons(매일 한국 시간 오전 9시 초기화). 그 안에 들도록 IP당 하루 `DAILY_LIMIT`회, 전체 `DAILY_TOTAL`회로 막음. IP당 1분 6회 제한도 있음. 실측 사용량은 한 번에 35~79 Neurons(기준 1~2건). Workers **유료** 요금제 계정이면 10,000을 넘는 만큼 요금이 붙음.
 
 ## 처음 한 번 설정 (경우 님이 할 일)
 
@@ -25,6 +25,7 @@ Cloudflare 토큰은 GitHub Secrets에만 있습니다. 사용자가 넣은 Anth
 cd worker && npm ci
 npx tsc                                   # 타입 검사
 node test/two_track.mjs                    # 두 갈래·한도·오류 시험 (가짜 AI)
+node test/free_quality.mjs gemma-fast      # 무료 모델의 실제 답 시험 (지어낸 환자, 하루 무료 한도를 씀). --held-out 을 붙이면 확인용 예시
 npx wrangler dev --var MOCK:1             # 예시 답으로 화면 시험 (wrangler 로그인 필요: [ai] 연결은 원격)
 ```
 
