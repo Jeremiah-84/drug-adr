@@ -33,7 +33,7 @@ ${JSON.stringify(z.toJSONSchema(Verdict))}`;
 /* JSON 앞에 쓴 검토 메모와 코드 블록 표시를 떼어 내고, JSON에 없는 \ge 같은 표시는 글자로 살림 */
 export const stripFence = (s: string) => {
   const a = s.indexOf("{");
-  return a < 0 ? "" : s.slice(a).replace(/\\(\\|(?!["/bfnrtu]))/g, "\\\\");
+  return a < 0 ? "" : s.slice(a).replace(/\\(\\|(?!["/bfnrtu]))/g, "\\\\").replace(/,\s*""\s*(?=,)/g, "");   // 칸 사이에 빈 "" 가 끼는 일이 있음
 };
 
 export function parseFree(text: string): VerdictT | null {

@@ -177,9 +177,10 @@ export default {
       const signal = AbortSignal.any([ctl.signal, AbortSignal.timeout(100_000)]);
       try {
         const early = earlyOnce(send);
-        const text = await askFree(env.AI, buildUser(crits, p), signal, snap => early(stripFence(snap)));
+        const ask = () => askFree(env.AI, buildUser(crits, p), signal, snap => early(stripFence(snap)));
+        let text = await ask(), v = text === null ? null : parseFree(text);
+        if (!v) { text = await ask(); v = text === null ? null : parseFree(text); }   // 형식이 틀리면 한 번만 다시 물음
         if (text === null) return err(CUT, 502);
-        const v = parseFree(text);
         return v ? answer(v, "free", FREE_NAME) : err("무료 AI가 정해진 형식으로 답하지 못했습니다. 다시 눌러 주세요.", 502);
       } catch (e) {
         if (isQuota(e)) return err(FULL, 429);

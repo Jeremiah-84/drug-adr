@@ -3,12 +3,13 @@
    환자는 모두 지어낸 예시이고, 기대 답은 기준 원문의 숫자·조건만으로 정해지는 것만 골랐음 */
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath } from "node:url";
 import { buildSync } from "esbuild";
-import { CASES } from "./cases.mjs";
+import { CASES as TUNED, HELD_OUT } from "./cases.mjs";
 const W = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), DATA = path.join(W, "..", "docs", "data", "crit");
 const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fq-")), "m.mjs");
 buildSync({ stdin: { contents: 'export * from "./src/free"; export { buildUser, checkQuotes, earlyVerdict } from "./src/judge";', resolveDir: W, loader: "ts" }, bundle: true, format: "esm", platform: "node", outfile: out, logLevel: "error" });
 const { askFree, parseFree, stripFence, buildUser, checkQuotes, earlyVerdict } = await import(out);
 
+const args = process.argv.slice(2).filter(a => a !== "--held-out"), CASES = args.length < process.argv.length - 2 ? HELD_OUT : TUNED;   // --held-out: 확인용 예시로
 const VARIANTS = {   // 이름: [모델, 바꿀 설정, 입력·출력 100만 토큰당 Neurons]
   "gemma-think": ["@cf/google/gemma-4-26b-a4b-it", { chat_template_kwargs: { enable_thinking: true }, max_completion_tokens: 8000 }, 9091, 27273],
   "gemma-fast": ["@cf/google/gemma-4-26b-a4b-it", {}, 9091, 27273],
@@ -39,7 +40,7 @@ async function one(name, [label, want, keys, patient]) {
   } catch (e) { r.ms = Date.now() - t0; r.error = String(e.message).slice(0, 400); }
   return r;
 }
-const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VARIANTS).filter(n => (n.startsWith("solar") ? process.env.UPSTAGE_API_KEY : tok));
+const names = args.length ? args : Object.keys(VARIANTS).filter(n => (n.startsWith("solar") ? process.env.UPSTAGE_API_KEY : tok));
 const all = [];
 for (const n of [...names]) {   // 먼저 한 건씩: 권한이 없는 곳은 빼고 진행
   const p = await one(n, CASES[0]);
