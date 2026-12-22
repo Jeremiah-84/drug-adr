@@ -179,7 +179,7 @@ $('showOld').addEventListener('change', run);
 $('more').addEventListener('click', () => renderMore($('q').value.trim()));
 /* ───── AI 삭감 위험 판정 (참고용) ─────
    「판정하기」를 누를 때만 고른 기준 key와 환자 상태를 중계 서버(CFG.ai)로 보냄. 기준 원문은 서버가 공개 자료에서 직접 꺼냄.
-   API 키는 이 코드에 없음(서버 비밀값). 본인 키를 넣은 경우에만 그 키를 함께 보냄. */
+   본인 Anthropic 키를 넣으면 그 키를 함께 보내 Claude로, 넣지 않으면 Cloudflare 무료 모델로 판정함. */
 const AI = { sel: [], busy: false };
 const AI_MAX = 5, KEY_LS = 'crit.aikey';
 const PII = [
@@ -216,6 +216,14 @@ function togglePick(k) {
 function aiMsg(t, cls) { $('aiOut').innerHTML = `<div class="${cls || 'warn'}">${esc(t)}</div>`; }
 function patient() { const p = {}; for (const [k, id] of Object.entries(PF)) p[k] = $(id).value.trim(); return p; }
 
+/* 지금 어느 쪽으로 판정하는지 버튼 바로 아래에 보여 줌 (예전 화면에는 이 칸이 없을 수 있음) */
+function showTrack() {
+  const el = $('aiTrack'); if (!el) return;
+  el.innerHTML = $('aiKey').value.trim()
+    ? '지금은 <b>본인 키 판정</b>(Claude)입니다. 요금은 본인 Anthropic 계정으로 청구됩니다.'
+    : '지금은 <b>무료 판정</b>(Cloudflare · Gemma 4)입니다. 작은 모델이라 본인 키로 쓰는 Claude보다 틀릴 가능성이 크고, 하루 한도를 전체 이용자가 함께 씁니다. 바꾸려면 아래 설정을 여세요.';
+}
+
 async function judge() {
   if (AI.busy) return;
   if (!CFG.ai) { aiMsg('AI 판정 서버가 아직 준비되지 않았습니다.'); return; }
@@ -229,7 +237,7 @@ async function judge() {
   for (const [re, name] of PII) if (re.test(all)) { aiMsg(`개인정보(${name})가 들어 있는 것 같아 보내지 않았습니다. 지우고 다시 눌러 주세요.`); return; }
   const key = $('aiKey').value.trim();
   if ($('aiKeySave').checked && key) localStorage.setItem(KEY_LS, key); else localStorage.removeItem(KEY_LS);
-  AI.busy = true; $('aiGo').disabled = true; $('aiGo').textContent = '판정 중… (10~40초)';
+  AI.busy = true; $('aiGo').disabled = true; $('aiGo').textContent = '판정 중… (1분쯤 걸릴 수 있어요)';
   $('aiOut').innerHTML = '<div class="hint">원문과 환자 상태를 맞춰 보는 중입니다…</div>';
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
@@ -285,7 +293,7 @@ function renderVerdict(d, keys) {
     ${!conds && (d.missing || []).length ? `<h3>빠졌거나 확인할 조건</h3><ul>${li(d.missing)}</ul>` : ''}
     ${d.chart_note ? `<h3>차트에 적어 두면 좋은 문구</h3><div class="note" id="aiNote">${esc(d.chart_note)}</div><div class="row"><button class="ghost" type="button" id="aiCopy">문구 복사</button><span class="hint">[ ] 부분은 실제 내용으로 채우세요.</span></div>` : ''}
     ${(d.cautions || []).length ? `<h3>주의</h3><ul>${li(d.cautions)}</ul>` : ''}
-    <div class="disc">참고용 · 기준 ${keys.length}건으로 판정 · 실제 심사와 다를 수 있습니다.</div></section>`;
+    <div class="disc">${d.track === 'free' ? '무료 판정 (Gemma 4) · 작은 모델이라 근거 원문을 꼭 확인하세요 · ' : d.track === 'own' ? '본인 키 판정 (Claude) · ' : ''}참고용 · 기준 ${keys.length}건으로 판정 · 실제 심사와 다를 수 있습니다.</div></section>`;
   const c = $('aiCopy'); if (c) c.onclick = async () => { try { await navigator.clipboard.writeText(d.chart_note); c.textContent = '복사됨'; } catch (e) { c.textContent = '복사 실패'; } };
 }
 
@@ -357,8 +365,10 @@ $('aiSel').addEventListener('click', e => { const b = e.target.closest('button[d
 $('aiGo').addEventListener('click', judge);
 $('aiClear').addEventListener('click', aiClear);
 $('ai').addEventListener('toggle', () => { if ($('ai').open) { renderSel(); if (!$('pTest').value) $('pTest').value = $('q').value.trim(); } });
+$('aiKey').addEventListener('input', showTrack);
 $('ai').hidden = !CFG.ai;
 try { const sk = localStorage.getItem(KEY_LS); if (sk) { $('aiKey').value = sk; $('aiKeySave').checked = true; } } catch (e) {}
+showTrack();
 
 loadData().then(d => {
   if (!d) { $('msg').textContent = '자료를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.'; return; }

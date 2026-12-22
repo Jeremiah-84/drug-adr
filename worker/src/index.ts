@@ -1,18 +1,20 @@
 /* 메디스캔 프로 급여체크 — AI 삭감 위험 판정 중계 서버 (Cloudflare Worker)
-   - API 키는 Worker 비밀값(ANTHROPIC_API_KEY)에만 둠. 저장소·웹 페이지에는 없음.
+   - 두 갈래: 본인 Anthropic API 키(x-user-key)를 보낸 사람은 그 키로 Claude, 나머지는 Cloudflare 무료 모델(free.ts).
+     서버는 자기 Anthropic 키를 갖지 않음 → 다른 사람이 쓴 요금이 운영자에게 청구되지 않음.
    - 브라우저는 기준 key와 환자 상태만 보냄. 기준 원문은 서버가 공개 자료(data/crit/*.json)에서 직접 꺼냄
      → 이 서버를 아무 질문이나 하는 AI 창구로 쓸 수 없음.
    - 요청 내용(환자 상태)은 기록하지 않음. */
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { MODEL, SYSTEM, FIELDS, Verdict, buildUser, checkQuotes, earlyVerdict, findPII, missingOf, type Crit, type Patient, type VerdictT } from "./judge";
+import { FREE_NAME, askFree, isBusy, isQuota, parseFree, stripFence, type FreeAI } from "./free";
 
 export interface Env {
-  ANTHROPIC_API_KEY?: string;
+  AI: FreeAI;                    // Cloudflare Workers AI (무료 판정)
   CRITERIA_BASE: string;         // 공개 기준 자료 폴더 주소 (끝에 /)
   ALLOWED_ORIGINS: string;       // 쉼표로 구분. chrome-extension:// 은 항상 허용
-  DAILY_LIMIT?: string;          // IP당 하루 횟수 (내 키 사용 시)
-  DAILY_TOTAL?: string;          // 전체 하루 횟수 (내 키 사용 시)
+  DAILY_LIMIT?: string;          // IP당 하루 무료 판정 횟수
+  DAILY_TOTAL?: string;          // 전체 하루 무료 판정 횟수
   MOCK?: string;                 // "1"이면 AI를 부르지 않고 예시 답 (화면 시험용)
   RL?: { limit(o: { key: string }): Promise<{ success: boolean }> };   // 분당 횟수 제한
   KV?: KVNamespace;              // 하루 횟수 세기
@@ -73,17 +75,24 @@ function ndjson(run: (send: Send) => Promise<Result>, h: Record<string, string>,
   return new Response(body, { status: 200, headers: { ...h, "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
 }
 
+const FULL = "오늘 무료 판정 한도를 모두 썼습니다. 무료 한도는 전체 이용자가 함께 쓰며 매일 오전 9시에 다시 채워집니다. 급하면 아래 설정에 본인 API 키를 넣어 주세요.";
+/* 무료 판정 횟수. 날짜는 Cloudflare 한도와 같이 UTC 0시(한국 오전 9시)에 바뀜. IP는 그대로 두지 않고 날짜와 섞은 해시로만 저장.
+   저장소에 문제가 있으면 세지 않고 통과시킴 (Cloudflare 자체 한도가 뒤에서 막음) */
 async function countDay(env: Env, ip: string): Promise<string | null> {
   if (!env.KV) return null;
-  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);   // 한국 날짜
-  const lim = +(env.DAILY_LIMIT || 30), tot = +(env.DAILY_TOTAL || 500);
-  const [a, b] = await Promise.all([env.KV.get(`ip:${day}:${ip}`), env.KV.get(`all:${day}`)]);
-  if (+(a || 0) >= lim) return `오늘 이 기기(인터넷 주소)에서 쓸 수 있는 ${lim}회를 다 썼습니다. 내일 다시 쓰거나, 설정에서 본인 API 키를 넣어 주세요.`;
-  if (+(b || 0) >= tot) return "오늘 전체 무료 사용량이 다 찼습니다. 내일 다시 쓰거나, 설정에서 본인 API 키를 넣어 주세요.";
-  await Promise.all([
-    env.KV.put(`ip:${day}:${ip}`, String(+(a || 0) + 1), { expirationTtl: 172800 }),
-    env.KV.put(`all:${day}`, String(+(b || 0) + 1), { expirationTtl: 172800 }),
-  ]);
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const lim = +(env.DAILY_LIMIT || 10), tot = +(env.DAILY_TOTAL || 70);
+    const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${ip}`));
+    const ik = `ip:${day}:${[...new Uint8Array(hash)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("")}`, ak = `all:${day}`;
+    const [a, b] = await Promise.all([env.KV.get(ik), env.KV.get(ak)]);
+    if (+(a || 0) >= lim) return `오늘 이 인터넷 주소(같은 병원은 보통 하나로 셈)에서 쓸 수 있는 무료 판정 ${lim}회를 다 썼습니다. 매일 오전 9시에 다시 채워집니다. 급하면 아래 설정에 본인 API 키를 넣어 주세요.`;
+    if (+(b || 0) >= tot) return FULL;
+    await Promise.all([
+      env.KV.put(ik, String(+(a || 0) + 1), { expirationTtl: 172800 }),
+      env.KV.put(ak, String(+(b || 0) + 1), { expirationTtl: 172800 }),
+    ]);
+  } catch { /* 통과 */ }
   return null;
 }
 
@@ -136,7 +145,7 @@ export default {
 
     if (env.MOCK === "1") {
       const v = MOCK_ANSWER(crits);
-      const full = { ...v, missing: missingOf(v), basis: checkQuotes(v, crits), model: "mock" };
+      const full = { ...v, missing: missingOf(v), basis: checkQuotes(v, crits), track: userKey ? "own" : "free", model: "mock" };
       if (body.stream !== true) return json(full, 200, h);
       return ndjson(async send => {
         send({ early: { verdict: v.verdict, summary: v.summary } });
@@ -145,15 +154,43 @@ export default {
       }, h, () => {});
     }
     if (!userKey) {
-      if (!env.ANTHROPIC_API_KEY) return json({ error: "서버에 AI 키가 아직 설정되지 않았습니다." }, 503, h);
       const lim = await countDay(env, ip);
       if (lim) return json({ error: lim }, 429, h);
     }
 
-    const client = new Anthropic({ apiKey: userKey || env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 90_000 });
     const ctl = new AbortController();
-    const run = async (send?: Send): Promise<Result> => {
-      const err = (error: string, status: number): Result => ({ body: { error }, status });
+    const err = (error: string, status: number): Result => ({ body: { error }, status });
+    const CUT = "AI 답이 중간에 끊겼습니다. 다시 해 주세요.";
+    const answer = (v: VerdictT, track: "free" | "own", model: string): Result =>
+      ({ body: { ...v, missing: missingOf(v), basis: checkQuotes(v, crits), track, model }, status: 200 });
+    /* 결론과 요약이 완성되는 순간 한 번만 먼저 보냄 */
+    const earlyOnce = (send?: Send) => {
+      let sent = !send;
+      return (snap: string) => {
+        if (sent) return;
+        const e = earlyVerdict(snap);
+        if (e) { sent = true; send!({ early: e }); }
+      };
+    };
+
+    const runFree = async (send?: Send): Promise<Result> => {
+      const signal = AbortSignal.any([ctl.signal, AbortSignal.timeout(100_000)]);
+      try {
+        const early = earlyOnce(send);
+        const text = await askFree(env.AI, buildUser(crits, p), signal, snap => early(stripFence(snap)));
+        if (text === null) return err(CUT, 502);
+        const v = parseFree(text);
+        return v ? answer(v, "free", FREE_NAME) : err("무료 AI가 정해진 형식으로 답하지 못했습니다. 다시 눌러 주세요.", 502);
+      } catch (e) {
+        if (isQuota(e)) return err(FULL, 429);
+        if (isBusy(e)) return err("무료 AI에 요청이 몰렸습니다. 잠시 뒤 다시 해 주세요.", 429);
+        if (signal.aborted) return err("무료 AI의 답이 너무 늦어 멈췄습니다. 다시 눌러 주세요.", 504);
+        return err("무료 AI에 오류가 났습니다. 잠시 뒤 다시 해 주세요.", 502);
+      }
+    };
+
+    const runOwn = async (send?: Send): Promise<Result> => {
+      const client = new Anthropic({ apiKey: userKey, maxRetries: 1, timeout: 90_000 });
       try {
         const stream = client.beta.messages.stream({
           model: MODEL,
@@ -164,27 +201,21 @@ export default {
           system: SYSTEM,
           messages: [{ role: "user", content: buildUser(crits, p) }],
         }, { signal: ctl.signal });
-        if (send) {
-          let sent = false;
-          stream.on("text", (_d, snap) => {
-            if (sent) return;
-            const e = earlyVerdict(snap);
-            if (e) { sent = true; send({ early: e }); }
-          });
-        }
+        if (send) { const early = earlyOnce(send); stream.on("text", (_d, snap) => early(snap)); }
         const msg = await stream.finalMessage();
         if (msg.stop_reason === "refusal") return err("AI가 이 요청에 답하지 않았습니다. 입력을 바꿔 다시 해 주세요.", 422);
-        if (msg.stop_reason === "max_tokens" || !msg.parsed_output) return err("AI 답이 중간에 끊겼습니다. 다시 해 주세요.", 502);
-        const v = msg.parsed_output as VerdictT;
-        return { body: { ...v, missing: missingOf(v), basis: checkQuotes(v, crits), model: msg.model }, status: 200 };
+        if (msg.stop_reason === "max_tokens" || !msg.parsed_output) return err(CUT, 502);
+        return answer(msg.parsed_output as VerdictT, "own", msg.model);
       } catch (e) {
-        if (e instanceof Anthropic.AuthenticationError) return err(userKey ? "넣은 API 키가 맞지 않습니다." : "서버 AI 키에 문제가 있습니다.", 502);
-        if (e instanceof Anthropic.RateLimitError) return err("AI 사용량이 몰렸습니다. 잠시 뒤 다시 해 주세요.", 429);
+        if (e instanceof Anthropic.AuthenticationError) return err("넣은 API 키가 맞지 않습니다. 키를 지우면 무료 판정으로 쓸 수 있습니다.", 502);
+        if (e instanceof Anthropic.APIError && /credit balance/i.test(e.message)) return err("본인 Anthropic 계정의 잔액이 부족합니다. 충전하거나, 키를 지우고 무료 판정을 쓰세요.", 502);
+        if (e instanceof Anthropic.RateLimitError) return err("본인 API 키의 사용 한도에 걸렸습니다. 잠시 뒤 다시 해 주세요.", 429);
         if (e instanceof Anthropic.APIConnectionError) return err("AI 서버에 연결하지 못했습니다.", 502);
         if (e instanceof Anthropic.APIError) return err(`AI 오류(${e.status ?? "?"})가 났습니다. 잠시 뒤 다시 해 주세요.`, 502);
         return err("판정 중 오류가 났습니다.", 500);
       }
     };
+    const run = userKey ? runOwn : runFree;
     if (body.stream === true) return ndjson(run, h, () => ctl.abort());
     const r = await run();
     return json(r.body, r.status, h);
