@@ -157,6 +157,31 @@ body.web .lp-foot{display:block;border-top:1px solid var(--line);margin-top:56px
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
+<!--EXTTAB-->
+.scan{border:1px solid var(--accent);background:var(--accent-soft);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.scan .go{width:100%}
+.scanmsg{font-size:.88rem;font-weight:600}
+.scanmsg:empty{display:none}
+#scanOut{display:flex;flex-direction:column;gap:8px}
+.srow b{display:block;font-size:.8rem;margin-bottom:3px}
+.srow .row{gap:6px}
+.chip{font:inherit;font-size:.84rem;text-align:left;padding:5px 10px;border:1px solid var(--line2);background:#fff;color:var(--muted);cursor:pointer;overflow-wrap:anywhere}
+.chip[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+.chip[aria-pressed=true]::before{content:"✓ "}
+body.locked>.wrap{display:none}
+body:not(.locked) #gate{display:none}
+#gate{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#gate h1{font-family:var(--f-head);font-weight:400;font-size:1.3rem;margin:0;border-top:4px solid var(--accent);padding-top:14px}
+#gate form,#gate [data-g]{display:flex;flex-direction:column;gap:10px}
+#gate p{margin:0;font-size:.92rem}
+#gate label.f{display:flex;flex-direction:column;gap:4px;font-size:.84rem;font-weight:600}
+#gate label.f input{font:inherit;font-size:1rem;font-weight:400;padding:10px 12px;border:1px solid var(--line2);background:#fff;color:var(--ink);width:100%}
+#gateMsg{color:var(--hi);font-weight:600}
+#gateMsg:empty{display:none}
+#gate a{color:var(--accent)}
+.whobar{display:flex;justify-content:flex-end;gap:10px;align-items:center;font-size:.82rem;color:var(--muted)}
+.aibody .filled{border-color:var(--accent)!important;background:var(--accent-soft)!important}
+<!--/EXTTAB-->
 </style>
 </head>
 <body class="home">
@@ -164,7 +189,29 @@ body.web .lp-foot{display:block;border-top:1px solid var(--line);margin-top:56px
 <a class="lp-logo" href="https://lamplit.kr/" aria-label="램플릿 Lamplit 처음으로">Lamplit</a>
 <nav class="lp-nav" aria-label="주 메뉴"><a href="https://lamplit.kr/find/">증상·약</a><a href="https://lamplit.kr/my/">내 약</a><a href="https://lamplit.kr/share/">지원제도</a><a href="https://lamplit.kr/pro/" aria-current="page">의료진</a></nav>
 </div></header>
+<!--EXTTAB-->
+<main id="gate">
+<h1>급여체크 · 의료진 로그인</h1>
+<div data-g="wait"><p>로그인 확인 중…</p></div>
+<div data-g="login" hidden>
+  <p>급여체크는 면허 확인을 마친 의료진만 쓸 수 있습니다. 램플릿(lamplit.kr) 의료진 계정으로 로그인하세요.</p>
+  <form id="gateForm">
+    <label class="f">이메일<input id="gateMail" type="email" required autocomplete="username"></label>
+    <label class="f">비밀번호<input id="gatePw" type="password" required autocomplete="current-password"></label>
+    <label class="opt"><input type="checkbox" id="gateKeep"> 이 컴퓨터에서 로그인 유지 (공용 PC에서는 끄세요)</label>
+    <button class="go" id="gateGo" type="submit">로그인</button>
+    <p id="gateMsg" role="alert"></p>
+  </form>
+  <p><a href="https://lamplit.kr/pro/login/#join" target="_blank" rel="noopener">가입 신청 ↗</a> · <a href="https://lamplit.kr/pro/login/#forgot" target="_blank" rel="noopener">비밀번호를 잊었어요 ↗</a></p>
+</div>
+<div data-g="pending" hidden><p><b>승인을 기다리고 있습니다.</b> 운영자가 면허를 확인한 뒤 승인합니다. 보통 1~3일 걸립니다.</p><div class="row"><button class="go" type="button" data-retry>다시 확인</button><button class="ghost" type="button" data-logout>로그아웃</button></div></div>
+<div data-g="error" hidden><p id="gateErr" role="alert"></p><div class="row"><button class="go" type="button" data-retry>다시 시도</button></div></div>
+</main>
+<!--/EXTTAB-->
 <div class="wrap">
+<!--EXTTAB-->
+<div class="whobar"><span id="gateWho"></span><button class="ghost" type="button" data-logout>로그아웃</button></div>
+<!--/EXTTAB-->
 <div class="crumb"><a href="https://lamplit.kr/pro/">의료진</a> › 급여체크</div>
 <header class="ph">
   <a class="lp-mark" href="https://lamplit.kr/pro/" target="_blank" rel="noopener">Lamplit · <b>의료진</b></a>
@@ -185,6 +232,14 @@ body.web .lp-foot{display:block;border-top:1px solid var(--line);margin-top:56px
 <details class="card ai" id="ai">
   <summary><span class="t"><b>AI 삭감 위험 판정</b> <span class="badge b-rev">참고용</span></span> <span class="cta" aria-hidden="true"></span> <span class="hint">환자 상태를 넣으면 고른 기준 원문으로 급여 인정 가능성을 가늠합니다</span></summary>
   <div class="aibody">
+<!--EXTTAB-->
+    <div class="scan" id="scanBox" hidden>
+      <button class="go" id="scanGo" type="button">지금 화면에서 환자 정보 읽기</button>
+      <div class="hint">EMR 화면을 띄운 채 누르면 보이는 글자에서 나이대·성별·상병·과거력·약을 찾아 아래 칸을 채웁니다. 이 컴퓨터 안에서만 읽고, 화면 글자는 저장하거나 보내지 않습니다.</div>
+      <div class="scanmsg" id="scanMsg" aria-live="polite"></div>
+      <div id="scanOut" hidden></div>
+    </div>
+<!--/EXTTAB-->
     <div class="hint" id="aiSelHint">판정에 쓸 기준 (최대 5개): 아래 검색 결과를 펼쳐 「AI 판정에 쓰기」를 누르세요. 고르지 않으면 검색 결과 위쪽 3건을 씁니다.</div>
     <ul id="aiSel"></ul>
     <details class="note-in" id="noteBox" open><summary>진료 기록지로 넣기 <span class="hint">(붙여넣기 · 캡처 그림)</span></summary>

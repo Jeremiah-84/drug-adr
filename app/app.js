@@ -41,7 +41,7 @@ async function boot(){
       const rv=await (await fetch(RD+'version.json',{cache:'no-cache',signal:ctl.signal})).json();
       if(!local||rv.version>local.version){
         BASE=RD; CACHE=await caches.open('adr-'+rv.version);
-        for(const k of await caches.keys()) if(k!=='adr-'+rv.version) caches.delete(k);
+        for(const k of await caches.keys()) if(k.startsWith('adr-')&&k!=='adr-'+rv.version) caches.delete(k);  // 급여체크 탭 자료(crit-)는 남김
       }
     }catch(e){}
   }
@@ -512,12 +512,22 @@ function proUI(c){const by=$('byline');if(US){by.hidden=true;return}
   by.onclick=()=>track('pro_open',{where:'byline'});
   const pick=k=>LANG==='en'?(p[k+'_en']||T(k)):(p[k]||T(k));
   const draw=()=>{
-    if(PRO_OK(p.crit_url)){const b=$('critbtn');b.href=withFrom(p.crit_url);$('critT').textContent=pick('critT');$('critS').textContent=pick('critS');b.hidden=false}
+    if(PRO_OK(p.crit_url)&&!$('modetabs')){  // 급여체크 탭이 있으면 버튼은 겹치므로 숨김
+      const b=$('critbtn');b.href=withFrom(p.crit_url);$('critT').textContent=pick('critT');$('critS').textContent=pick('critS');b.hidden=false}
     if(PRO_OK(p.url)){const a=$('prolink');a.href=withFrom(p.url);$('prolinkT').textContent=pick('proLink');$('prolinkS').textContent=pick('proLinkSub');a.hidden=false}};
   draw();PRO_REDRAW=draw;
   $('critbtn').onclick=()=>track('pro_open',{where:'crit'});
   $('prolink').onclick=()=>track('pro_open',{where:'link'})}
 if(US)$('byline').hidden=true;
+/* 위쪽 탭: 약 부작용 | 급여체크 (한국판 확장에만 있음). 급여체크는 처음 열 때 불러오고 그 안에서 의료진 로그인을 요구함 */
+if($('modetabs')){const f=$('critframe'),go=crit=>{
+    if(crit&&!f.src)f.src='crit.html';
+    f.hidden=!crit;document.documentElement.style.overflow=crit?'hidden':'';
+    $('tabCrit').setAttribute('aria-selected',crit);$('tabAdr').setAttribute('aria-selected',!crit)};
+  $('tabAdr').onclick=()=>go(false);
+  $('tabCrit').onclick=()=>{go(true);track('crit_tab')};
+  // 약 탭에서 「새 환자」를 누르면 급여체크에 적은 이전 환자 내용도 지움
+  $('clearAll').addEventListener('click',()=>{const b=f.contentDocument&&f.contentDocument.getElementById('aiClear');if(b)b.click()})}
 STATS.ready=(async()=>{for(let i=0;i<40&&!STATS.cfg;i++)await new Promise(r=>setTimeout(r,100));const c=STATS.cfg||{};
   const fb=US?c.feedback_us:c.feedback;if(fb){const f=$('feedback');f.href=fb;f.hidden=false;f.onclick=()=>track('feedback_open')}
   proUI(c)})();
