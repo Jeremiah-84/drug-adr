@@ -56,7 +56,7 @@ ok("무료: start → early → done 순서", L.map(o => Object.keys(o)[0]).join
 ok("무료: 생각 과정의 초안이 아니라 답의 결론을 먼저 보냄", L[1].early.verdict === "unclear" && L[1].early.summary === good.summary);
 ok("무료: track·인용 확인·이유·조건·길", d.track === "free" && d.basis[0].verified && d.reasons.length === 1 && d.conditions.length === 1 && d.ways.length === 1 && d.missing.length === 1);
 ok("무료: Claude(서버 키)를 부르지 않음", claudeCalls === 0 && freeCalls === 1);
-ok("무료: 생각 켬, 이어 받기, 형식 안내", lastInput.stream && lastInput.chat_template_kwargs.enable_thinking && lastInput.messages[0].content.includes('"conditions"'));
+ok("무료: 생각 끔, 이어 받기, 형식 안내", lastInput.stream && lastInput.chat_template_kwargs.enable_thinking === false && lastInput.messages[0].content.includes('"conditions"'));
 let r = await call(false), j = await r.json(); ok("무료: 예전 화면은 JSON 한 덩어리", r.status === 200 && j.verdict === "unclear" && j.missing.length === 1);
 shape = "old"; ok("무료: {response} 형식 조각도 읽음", (await lines(await call(true))).at(-1).done?.verdict === "unclear"); shape = "openai";
 freeText = "```json\n" + ans + "\n```"; L = await lines(await call(true)); ok("무료: 코드 블록으로 감싸도 읽음", !!L[1].early && !!L.at(-1).done);

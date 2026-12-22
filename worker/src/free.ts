@@ -5,7 +5,7 @@ import { SYSTEM, Verdict, type VerdictT } from "./judge";
 
 export const FREE_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const FREE_NAME = "Gemma 4 26B";
-const MAX_TOKENS = 8000;   // 생각 + 답
+const MAX_TOKENS = 4000;
 
 /* 작은 모델은 칸 하나를 빠뜨리거나 틀리게 쓸 수 있음. 결론·요약·근거만 필수로 보고 나머지는 비워 둠 */
 const Loose = Verdict.extend({
@@ -16,6 +16,8 @@ const Loose = Verdict.extend({
 const FORMAT = `
 
 답 형식: 아래 JSON 스키마에 맞는 JSON 객체 하나만 쓰세요. 앞뒤 설명이나 코드 블록 표시(\`\`\`)는 쓰지 마세요. 칸 순서는 스키마 순서 그대로(verdict, summary가 맨 앞)입니다.
+- conditions의 status는 그 조건이 이 환자에게 참이면 met, 거짓이면 unmet입니다. 예: 조건이 "위험요인: 흡연"인데 환자가 담배를 피우지 않으면 unmet입니다.
+- basis의 key는 <criterion key="…">의 값을 그대로 쓰고 뒤에 항목 번호를 붙이지 마세요.
 ${JSON.stringify(z.toJSONSchema(Verdict))}`;
 
 export const stripFence = (s: string) => s.replace(/^\s*```(?:json)?\s*/, "");
@@ -35,11 +37,12 @@ export const isBusy = (e: unknown) => /\b3040\b|capacity|\b429\b/i.test(String((
 
 export interface FreeAI { run(model: string, input: Record<string, unknown>, opt?: { signal?: AbortSignal }): Promise<unknown> }
 
-/* 답을 이어 받으며 지금까지의 글을 onText 로 알려 줌. 생각 과정(reasoning)은 버림. 길이 초과면 null */
+/* 답을 이어 받으며 지금까지의 글을 onText 로 알려 줌. 길이 초과면 null.
+   생각 과정은 끔: 지어낸 환자로 견준 결과(test/free_quality.mjs) 켜도 더 맞지 않고, 네 배 느리고, 무료 한도를 2.5배 씀 */
 export async function askFree(ai: FreeAI, user: string, signal: AbortSignal, onText: (snap: string) => void): Promise<string | null> {
   const body = await ai.run(FREE_MODEL, {
     messages: [{ role: "system", content: SYSTEM + FORMAT }, { role: "user", content: user }],
-    max_completion_tokens: MAX_TOKENS, chat_template_kwargs: { enable_thinking: true }, stream: true,
+    max_completion_tokens: MAX_TOKENS, chat_template_kwargs: { enable_thinking: false }, stream: true,
   }, { signal }) as ReadableStream<Uint8Array>;
   const rd = body.getReader(), dec = new TextDecoder();
   const stop = () => { rd.cancel().catch(() => {}); };

@@ -10,9 +10,9 @@ buildSync({ stdin: { contents: 'export * from "./src/free"; export { buildUser, 
 const { askFree, parseFree, stripFence, buildUser, checkQuotes, earlyVerdict } = await import(out);
 
 const VARIANTS = {   // 이름: [모델, 바꿀 설정, 입력·출력 100만 토큰당 Neurons]
-  "gemma-think": ["@cf/google/gemma-4-26b-a4b-it", {}, 9091, 27273],
-  "gemma-fast": ["@cf/google/gemma-4-26b-a4b-it", { chat_template_kwargs: { enable_thinking: false } }, 9091, 27273],
-  "gpt-oss-120b": ["@cf/openai/gpt-oss-120b", { chat_template_kwargs: undefined, reasoning_effort: "medium" }, 31818, 68182],
+  "gemma-think": ["@cf/google/gemma-4-26b-a4b-it", { chat_template_kwargs: { enable_thinking: true }, max_completion_tokens: 8000 }, 9091, 27273],
+  "gemma-fast": ["@cf/google/gemma-4-26b-a4b-it", {}, 9091, 27273],
+  "gpt-oss-120b": ["@cf/openai/gpt-oss-120b", { chat_template_kwargs: undefined, max_completion_tokens: 8000, reasoning_effort: "medium" }, 31818, 68182],
   "solar-pro-4": ["solar-pro-4", { chat_template_kwargs: undefined, max_completion_tokens: undefined, max_tokens: 8000, reasoning_effort: "medium" }, 0, 0, "https://api.upstage.ai/v1/chat/completions"],   // 업스테이지 (UPSTAGE_API_KEY)
 };
 const crit = k => ({ k, ...JSON.parse(fs.readFileSync(path.join(DATA, k.slice(0, 6) + ".json")))[k] });
@@ -47,7 +47,7 @@ for (const n of [...names]) {   // 먼저 한 건씩: 권한이 없는 곳은 �
 }
 await Promise.all(names.map(async n => {
   const q = CASES.slice(1);
-  await Promise.all([0, 1, 2].map(async () => { while (q.length) all.push(await one(n, q.shift())); }));
+  await Promise.all([0, 1, 2, 3, 4].map(async () => { while (q.length) all.push(await one(n, q.shift())); }));
 }));
 for (const n of names) {
   const R = all.filter(r => r.name === n); console.log(`\n## ${n}  맞음 ${R.filter(r => r.got === r.want).length}/${R.length}  평균 ${Math.round(R.reduce((s, r) => s + r.ms, 0) / R.length / 100) / 10}초  Neurons ${R.reduce((s, r) => s + (r.neurons || 0), 0)}`);
