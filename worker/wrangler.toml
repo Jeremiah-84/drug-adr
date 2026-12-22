@@ -7,8 +7,12 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 CRITERIA_BASE = "https://jeremiah-84.github.io/drug-adr/data/"
 ALLOWED_ORIGINS = "https://jeremiah-84.github.io,https://lamplit.kr"
-DAILY_LIMIT = "30"     # 한 인터넷 주소(IP)당 하루 횟수 (서버 키 사용 시)
-DAILY_TOTAL = "300"    # 전체 하루 횟수 (서버 키 사용 시) — 대략 하루 최대 1만5천 원
+DAILY_LIMIT = "20"     # 무료 판정: 한 인터넷 주소(IP)당 하루 횟수
+DAILY_TOTAL = "150"    # 무료 판정: 전체 하루 횟수. 실측 한 번에 35~79 Neurons(기준 1~2건). 기준을 여러 건 고르는 경우까지 보고 무료 한도 10,000 안에 들게 잡음
+
+# 무료 판정에 쓰는 Cloudflare Workers AI
+[ai]
+binding = "AI"
 
 # 분당 횟수 제한: 한 IP당 1분에 6회
 [[ratelimits]]
@@ -18,7 +22,6 @@ namespace_id = "1001"
   limit = 6
   period = 60
 
-# 하루 횟수 세기용 저장소. README의 "KV 만들기" 뒤에 나온 id로 바꾸고 # 를 지우세요.
-# [[kv_namespaces]]
-# binding = "KV"
-# id = "여기에-KV-id"
+# 하루 횟수 세기용 저장소. id 를 적지 않으면 배포할 때 wrangler 가 자동으로 만들고, 다음 배포부터 같은 것을 씀
+[[kv_namespaces]]
+binding = "KV"

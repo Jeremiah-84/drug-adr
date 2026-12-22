@@ -93,10 +93,11 @@ export function earlyVerdict(partial: string): Pick<VerdictT, "verdict" | "summa
 const sq = (s: string) => s.replace(/\s+/g, "").replace(/[“”"'‘’]/g, "");
 export function checkQuotes(v: VerdictT, crits: Crit[]) {
   const by = new Map(crits.map(c => [c.k, sq(c.x + c.t)]));
+  const real = (k: string) => by.has(k) ? k : crits.find(c => k.startsWith(c.k))?.k ?? k;   // 작은 모델은 key 뒤에 "_가_1" 처럼 항목 번호를 붙이기도 함
   return v.basis.map(b => {
     const q = sq(b.quote);
-    const inKey = !!q && (by.get(b.key) || "").includes(q);
-    const any = inKey || (!!q && [...by.values()].some(t => t.includes(q)));
-    return { ...b, verified: any };
+    const named = real(b.key), inKey = !!q && (by.get(named) || "").includes(q);
+    const other = inKey || !q ? undefined : [...by].find(([, t]) => t.includes(q))?.[0];
+    return { ...b, key: other ?? named, verified: inKey || !!other };
   });
 }
