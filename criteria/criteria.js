@@ -234,9 +234,9 @@ async function judge() {
   try {
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 120000);
     const h = { 'content-type': 'application/json' }; if (key) h['x-user-key'] = key;
-    const r = await fetch(CFG.ai.replace(/\/$/, '') + '/judge', { method: 'POST', headers: h, body: JSON.stringify({ keys, patient: p }), signal: ctl.signal });
+    const r = await fetch(CFG.ai.replace(/\/$/, '') + '/judge', { method: 'POST', headers: h, body: JSON.stringify({ keys, patient: p, stream: true }), signal: ctl.signal });
+    const d = await readAnswer(r);
     clearTimeout(tm);
-    let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok || !d || d.error) { aiMsg((d && d.error) || `판정하지 못했습니다 (${r.status}). 잠시 뒤 다시 해 주세요.`); return; }
     renderVerdict(d, keys);
   } catch (e) {
@@ -244,6 +244,27 @@ async function judge() {
   } finally { AI.busy = false; $('aiGo').disabled = false; $('aiGo').textContent = '삭감 위험 판정하기'; }
 }
 
+/* 서버가 한 줄씩 보내면(NDJSON) 결론을 먼저 보여 주고 근거는 이어서 채움. 한 덩어리 JSON 답도 그대로 받음 */
+async function readAnswer(r) {
+  if (!r.ok || !r.body || !(r.headers.get('content-type') || '').includes('ndjson')) { try { return await r.json(); } catch (e) { return null; } }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', out = null;
+  for (;;) {
+    const { done, value } = await rd.read();
+    buf += done ? dec.decode() : dec.decode(value, { stream: true });
+    const lines = buf.split('\n'); buf = done ? '' : lines.pop();
+    for (const ln of lines) {
+      if (!ln.trim()) continue;
+      const o = JSON.parse(ln);
+      if (o.early) renderEarly(o.early); else if (o.done) out = o.done; else if (o.error) out = o;
+    }
+    if (done) return out || { error: 'AI 답이 중간에 끊겼습니다. 다시 해 주세요.' };
+  }
+}
+function renderEarly(e) {
+  const [vt, vc] = VERD[e.verdict] || VERD.unclear;
+  $('aiGo').textContent = '근거 정리 중…';
+  $('aiOut').innerHTML = `<section class="verdict ${vc}"><div class="vt">${vt}</div><div>${esc(e.summary || '')}</div><div class="hint">근거 원문을 찾아 정리하는 중입니다. 근거를 보기 전에는 결론만으로 판단하지 마세요.</div></section>`;
+}
 function renderVerdict(d, keys) {
   const [vt, vc] = VERD[d.verdict] || VERD.unclear;
   const li = a => (a || []).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
