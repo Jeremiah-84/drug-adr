@@ -22,13 +22,13 @@ jobs:
             echo "$u $(curl -s -o /dev/null -w '%{http_code}' "https://api.cloudflare.com/client/v4/accounts/$A/$u" -H "Authorization: Bearer $T")"
           done
         env:
-          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          T: ${{ secrets.WORKERS_AI_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm ci
         working-directory: worker
       - run: node test/free_quality.mjs
         working-directory: worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.WORKERS_AI_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           UPSTAGE_API_KEY: ${{ secrets.UPSTAGE_API_KEY }}
