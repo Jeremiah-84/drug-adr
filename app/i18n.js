@@ -1,7 +1,7 @@
 /* 화면 문구 한국어/영어. 첨부문서 근거 문장은 식약처 원문(한국어) 그대로 보여줍니다. */
 window.I18N={
 ko:{
-  proLink:'🩺 의료진 라운지 · 삭감 사례',proLinkSub:'lamplit.kr 의료진 공간 (면허 확인 후 가입)',critT:'급여 체크',critS:'검사·약제 급여기준 바로 찾기 · 삭감 피하기',
+  proLink:'🩺 의료진 라운지 · 삭감 사례',proLinkSub:'lamplit.kr 의료진 공간 (면허 확인 후 가입)',tabAdr:'약 부작용',tabCrit:'급여체크',critT:'급여 체크',critS:'검사·약제 급여기준 바로 찾기 · 삭감 피하기',
   title:'메디스캔 프로',sub:'처방창을 띄운 상태에서 "지금 보고 있는 화면에서 약 찾기"를 누르면 화면의 약을 읽어 추가합니다.',
   lang:'English',drugs:'복용 중인 약',drugq:'성분명·제품명 (예: 아모잘탄, 리리카, 프레가발린)',scan:'지금 보고 있는 화면에서 약 찾기',
   formsHint:'화면·붙여넣기에서 찾을 약:',fOral:'먹는 약',fInj:'주사',fTop:'외용(바르는·붙이는·눈약 등)',
@@ -51,7 +51,7 @@ ko:{
   bcPhoto:'사진으로 고르기',bcClose:'다 찍었어요',bcNoCode:'사진에서 바코드를 찾지 못했어요.',
 },
 en:{
-  proLink:'🩺 Clinician lounge · claim-cut cases',proLinkSub:'lamplit.kr clinician area (Korean, license check)',critT:'Coverage check',critS:'Korean insurance criteria for tests and drugs (Korean)',
+  proLink:'🩺 Clinician lounge · claim-cut cases',proLinkSub:'lamplit.kr clinician area (Korean, license check)',tabAdr:'Side effects',tabCrit:'Coverage (KR)',critT:'Coverage check',critS:'Korean insurance criteria for tests and drugs (Korean)',
   title:'MediScan Pro',sub:'With the prescription screen open, press "Find drugs on this screen" to read the drugs shown and add them.',
   lang:'한국어',drugs:'Current medications',drugq:'Ingredient or product name (e.g. amlodipine, pregabalin)',scan:'Find drugs on this screen',
   formsHint:'Look for these forms on screen/paste:',fOral:'Oral',fInj:'Injection',fTop:'Topical (creams, patches, eye drops, etc.)',

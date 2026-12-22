@@ -10,8 +10,27 @@ dist = os.path.join(root, "dist", "drug-adr-extension")
 shutil.rmtree(dist, ignore_errors=True); os.makedirs(dist)
 shutil.rmtree(dist); shutil.copytree(os.path.join(root, "extension"), dist)
 for f in ("panel.html", "app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), dist)
+# 급여체크 탭(crit.html): criteria/ 화면을 그대로 쓰고 로그인(gate.js)·화면 읽기(scan.js)를 더함. 웹·미국판에는 탭이 없음
+import re
+AI_URL = "https://mediscan-coverage-ai.kyoungwookim84.workers.dev"   # build_criteria.py 와 같은 값
+PRO_API = "https://lamplit-pro.kyoungwookim84.workers.dev"           # 의료진 로그인 (lamplit 저장소 worker/)
+def ext_tab(html, keep):
+    if keep: return re.sub(r"<!--/?EXTTAB-->\n?", "", html)
+    return re.sub(r"<!--EXTTAB-->.*?<!--/EXTTAB-->\n?", "", html, flags=re.S)
+p = os.path.join(dist, "panel.html"); t = open(p, encoding="utf-8").read()
+open(p, "w", encoding="utf-8").write(ext_tab(t, True))
+crit = ext_tab(open(os.path.join(root, "criteria", "page.html"), encoding="utf-8").read(), True)
+for a, b in (("<!--WEBHEAD-->\n", ""), ("{{NAME_EN}}", "MediScan Pro Coverage"), ("<h1>{{NAME}} ", "<h1>급여체크 "), ('<body class="home">', '<body class="home locked">'),
+             ('<script src="config.js"></script>', '<script src="crit-config.js"></script>'), ('<script src="criteria.js"></script>', '<script src="gate.js"></script>')):
+    assert crit.count(a) == 1, a
+    crit = crit.replace(a, b)
+crit = re.sub(r"<br>같은 제작자의 약 부작용 검색 도구:.*", "", crit).replace("{{NAME}}", "급여체크")
+assert 'id="gate"' in crit and "scanGo" in crit and "{{" not in crit
+open(os.path.join(dist, "crit.html"), "w", encoding="utf-8").write(crit)
+open(os.path.join(dist, "crit-config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "ext", "remote": remote, "ai": AI_URL, "pro": PRO_API}) + ";\n")
+for f in ("criteria.js", "gate.js", "scan.js"): shutil.copy(os.path.join(root, "criteria", f), dist)
 # 바코드(웹 카메라 전용)·포털 페이지용 자료는 확장에 필요 없어서 뺌
-shutil.copytree(os.path.join(root, "docs", "data"), os.path.join(dist, "data"), ignore=shutil.ignore_patterns("barcode.json", "brief.json", "history_*.json", "seq.json", "criteria*.json"))  # 검사 급여기준은 별도 확장(build_criteria.py)
+shutil.copytree(os.path.join(root, "docs", "data"), os.path.join(dist, "data"), ignore=shutil.ignore_patterns("barcode.json", "brief.json", "history_*.json", "seq.json", "criteria-version.json", "crit"))
 # 효능·효과(ee)·용법·용량(ud) 원문은 lamplit 약 사전 화면용이라 확장 패키지에서는 빼서 크기를 그대로 둠
 import json as _json, glob as _glob
 for _p in _glob.glob(os.path.join(dist, "data", "d", "*.json")):
@@ -41,7 +60,7 @@ assert not [f for _, _, fs in os.walk(dist) for f in fs if f.endswith(".gz")], "
 open(os.path.join(dist, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "ext", "remote": remote}) + ";\n")
 if not remote: print("경고: remote 주소가 비어 있음 → 이 패키지에는 광고·통계·자료 자동 갱신이 없습니다 (스토어에 올리지 마세요)", file=sys.stderr)
 # 웹 버전
-web = open(os.path.join(root, "app", "panel.html"), encoding="utf-8").read().replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f6f5c">\n<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>\n</head>', 1)
+web = ext_tab(open(os.path.join(root, "app", "panel.html"), encoding="utf-8").read(), False).replace("</head>", '<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f6f5c">\n<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>\n</head>', 1)
 # 웹에서만: 램플릿 글꼴 + 사이트 머리줄·꼬리 (확장은 바깥 글꼴·사이트 메뉴 없음)
 web = web.replace('<meta name="theme-color" content="#1f6f5c">', '<meta name="theme-color" content="#fffdf8">')
 web = web.replace("</head>", '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'

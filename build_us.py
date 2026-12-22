@@ -17,6 +17,9 @@ shutil.rmtree(dist, ignore_errors=True); os.makedirs(dist)
 for f in ("background.js", "icon-16.png", "icon-32.png", "icon-48.png", "icon-128.png"):
     shutil.copy(os.path.join(root, "extension", f), dist)
 for f in ("panel.html", "app.js", "i18n.js"): shutil.copy(os.path.join(root, "app", f), dist)
+# 급여체크 탭은 한국판 확장에만 있음
+strip = lambda h: re.sub(r"<!--EXTTAB-->.*?<!--/EXTTAB-->\n?", "", h, flags=re.S)
+p = os.path.join(dist, "panel.html"); t = open(p, encoding="utf-8").read(); open(p, "w", encoding="utf-8").write(strip(t))
 # 영문 전용: 언어 묶음은 en 하나
 os.makedirs(os.path.join(dist, "_locales", "en"))
 msgs = {"extName": NAME + " - FDA Label Side Effect Checker", "extShortName": NAME,
@@ -45,7 +48,7 @@ assert not [f for _, _, fs in os.walk(dist) for f in fs if f.endswith(".gz")]
 cfg = {"mode": "ext", "remote": remote, "edition": "us", "dataPath": "us/data/", "name": NAME}
 open(os.path.join(dist, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps(cfg) + ";\n")
 # 웹 (docs/us/): app.js·i18n.js·vendor 는 한국판 docs/ 것을 같이 씀
-web = open(os.path.join(root, "app", "panel.html"), encoding="utf-8").read()
+web = strip(open(os.path.join(root, "app", "panel.html"), encoding="utf-8").read())
 web = web.replace('<html lang="ko">', '<html lang="en">').replace('src="i18n.js"', 'src="../i18n.js"').replace('src="app.js"', 'src="../app.js"')
 web = re.sub(r"<title>.*?</title>", "<title>" + NAME + "</title>", web, count=1, flags=re.S)
 os.makedirs(os.path.join(root, "docs", "us"), exist_ok=True)
