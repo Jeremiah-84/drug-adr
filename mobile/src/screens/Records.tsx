@@ -4,6 +4,7 @@ import { dayKey, dayPlus, medsOn, useApp } from '../state';
 import { SLOT_KEYS, SLOT_SHORT, type SlotKey } from '../data';
 import { Back, Heading, SecHead, Stats } from '../ui';
 import { ChevronRight } from '../icons';
+import { VitalsRecent } from './Vitals';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -47,6 +48,11 @@ export function History() {
           <ChevronRight />
         </button>
       )}
+      <div className="col" style={{ gap: 10 }}>
+        <SecHead name={t.vitalsTitle} />
+        <VitalsRecent tab="bp" />
+        <VitalsRecent tab="glu" />
+      </div>
       <div className="col">
         <SecHead name={t.scanRec} en="SCANS" />
         {me.scans.length > 0 && (

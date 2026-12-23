@@ -426,8 +426,9 @@ const TAB_OF: Partial<Record<Screen, Screen>> = {
 };
 
 export function BottomNav() {
-  const { screen, go, tab, L } = useApp();
-  const cur = TAB_OF[screen];
+  const { s, screen, go, tab, L } = useApp();
+  // The 혈압·당뇨 notebook opens from both 홈 and 기록: keep the tab it was opened from lit.
+  const cur = screen === 'vitals' && s.stack[0] === 'history' ? 'history' : TAB_OF[screen];
   return (
     <nav className="nav-bar">
       {NAV.map(({ k, l, Icon }) => (
