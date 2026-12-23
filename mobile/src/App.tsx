@@ -17,6 +17,7 @@ import { Today } from './screens/Today';
 import { Puzzle } from './screens/Puzzle';
 import { Crossword } from './screens/Crossword';
 import { Checkup, HcEdit, HcItem, HcSum } from './screens/Checkup';
+import { Headache, HeadacheDay, HeadachePick, HeadacheSum } from './screens/Headache';
 import { fmtMin } from './derive';
 import { Diag } from './Diag';
 import { loadDaily } from './daily';
@@ -26,6 +27,7 @@ const SCREENS: Partial<Record<Screen, () => ReactNode>> = {
   home: Home, results: Results, detail: Detail, symptom: Symptom, schedule: Schedule, vitals: Vitals,
   history: History, report: Report, doselog: DoseLog, search: Search, pill: Pill, my: My, family: Family, pharmacy: Pharmacy,
   checkup: Checkup, hcedit: HcEdit, hcitem: HcItem, hcsum: HcSum,
+  headache: Headache, headday: HeadacheDay, headsum: HeadacheSum,
 };
 
 /** Body face per language (the modern design is sans-serif; the variable keeps its old name). */
@@ -65,6 +67,7 @@ function Shell() {
   useEffect(() => {
     const onPop = () => set(st => {
       if (st.timeEdit) return { timeEdit: null };
+      if (st.hdPick) return { hdPick: false };
       if (st.sheet) return { sheet: false };
       return { stack: st.stack.length > 1 ? st.stack.slice(0, -1).filter(k => k !== 'scanning') : [st.stack[0] === 'onboarding' ? 'onboarding' : 'home'] };
     });
@@ -112,11 +115,17 @@ function Shell() {
           <TimeSheet />
           <VitalsSheet />
           <DiarySheet />
+          <HeadachePick />
           {s.splash && (
             <Splash key={`${s.splashKey}-${s.lang}`} quote={quote} dateStr={dateStr} font={SPLASH_FONT[s.lang]} cjk={s.lang === 'zh' || s.lang === 'ja'}
               skip={L('화면을 누르면 건너뜁니다')} sub={s.lang === 'en' ? '' : L('내약노트')} onDone={() => set({ splash: false })} />
           )}
-          {s.toast && <div className="toast" role="status">{s.toast}</div>}
+          {s.toast && (
+            <div className={'toast' + (s.undo ? ' has-undo' : '')} role="status">
+              <span>{s.toast}</span>
+              {s.undo && <button className="hd-undo" onClick={() => { const f = s.undo!; set({ toast: '', undo: null }); f(); }}>{L('되돌리기')}</button>}
+            </div>
+          )}
           <Diag />
           <div className="ms-homebar" style={{ background: scanLike ? 'rgba(255,255,255,.5)' : 'var(--color-neutral-800)' }} />
         </div>
