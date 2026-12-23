@@ -375,4 +375,5 @@ loadData().then(d => {
   D = d; build();
   const p = new URLSearchParams(location.search).get('q'); if (p) { $('q').value = p; }
   run();
+  document.dispatchEvent(new Event('crit-data'));   // 조건 체크(check.js)가 원문을 보여 줄 수 있게 알림
 });

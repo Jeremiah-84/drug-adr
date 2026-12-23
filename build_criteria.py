@@ -25,7 +25,8 @@ dist = os.path.join(root, "dist", "criteria-extension")
 shutil.rmtree(dist, ignore_errors=True)
 shutil.copytree(os.path.join(src, "extension"), dist)
 open(os.path.join(dist, "page.html"), "w", encoding="utf-8").write(page_ext)
-shutil.copy(os.path.join(src, "criteria.js"), dist)
+JS = ("criteria.js", "check/rules.js", "check/check.js")   # 급여 조건 체크(AI 없음)는 check/ 에 있음
+for f in JS: shutil.copy(os.path.join(src, f), dist)
 os.makedirs(os.path.join(dist, "data"))
 shutil.copy(os.path.join(root, "docs", "data", "criteria.json"), os.path.join(dist, "data"))
 # 기록지 캡처 글자 인식(OCR): 메디스캔 프로 확장과 같은 방식으로 패키지 안에 담음 (MV3 원격 코드 금지, 엣지는 .gz 거부)
@@ -66,7 +67,7 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
 web = os.path.join(root, "docs", "criteria")
 os.makedirs(web, exist_ok=True)
 webpage = page.replace('<body class="home">', '<body class="web home">', 1)  # 웹 전용 첫 화면 배치
-shutil.copy(os.path.join(src, "criteria.js"), web)
+for f in JS: shutil.copy(os.path.join(src, f), web)
 open(os.path.join(web, "config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "web", "remote": "", "dataPath": "../data/", "vendor": "../vendor/", "ai": AI_URL}) + ";\n")
 # 웹 화면은 lamplit.kr/pro/criteria/ 에 있음. 램플릿 저장소(tools/sync_mediscan.py)가 docs/lamplit-criteria.html 을 가져가고,
 # 자료·스크립트·OCR 은 계속 이 Pages 에서 읽음. 예전 주소 docs/criteria/ 는 새 주소로 넘김 (?q= 도 그대로).
@@ -74,7 +75,9 @@ P = "https://jeremiah-84.github.io/drug-adr/"
 NEW = "https://lamplit.kr/pro/criteria/"
 cfg = {"mode": "web", "remote": "", "dataPath": P + "data/", "vendor": P + "vendor/", "ai": AI_URL}
 lp = webpage.replace('<script src="config.js"></script>', "<script>window.ADR_CONFIG=" + json.dumps(cfg) + ";</script>", 1)
-lp = lp.replace('<script src="criteria.js"></script>', f'<script src="{P}criteria/criteria.js"></script>', 1)
+for f in JS:
+    f = os.path.basename(f); assert lp.count(f'<script src="{f}"></script>') == 1, f
+    lp = lp.replace(f'<script src="{f}"></script>', f'<script src="{P}criteria/{f}"></script>')
 lp = re.sub(r"<title>[^<]*</title>", f'<title>{NAME} | 램플릿</title>\n<link rel="canonical" href="{NEW}">', lp, count=1)
 assert "ADR_CONFIG" in lp and P + "criteria/criteria.js" in lp and NEW in lp
 open(os.path.join(root, "docs", "lamplit-criteria.html"), "w", encoding="utf-8").write(lp)
