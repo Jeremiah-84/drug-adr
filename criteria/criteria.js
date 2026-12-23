@@ -67,10 +67,9 @@ function expand(term) {
   return [...alts].filter(Boolean);
 }
 
-function search(q) {
+function search(q, scope = $('scope').value, showOld = $('showOld').checked) {
   const terms = q.split(/\s+/).map(t => t.trim()).filter(Boolean).map(expand);
   if (!terms.length) return [];
-  const scope = $('scope').value, showOld = $('showOld').checked;
   const out = [];
   for (const r of IDX) {
     const it = r.it;
@@ -147,9 +146,9 @@ function renderMore(q) {
     const k = it.k.split('_');
     const url = `${HIRA}mtgHmeDd=${k[0]}&sno=${k[1]}&mtgMtrRegSno=${k[2]}`;
     d.innerHTML = `<summary><span class="t">${hl(it.t, q)}</span>
-      <span class="m"><span class="badge ${gc}">${gn}</span>${it.dr ? '<span class="badge b-dr">약제</span>' : ''}${it.del ? '<span class="badge b-del">삭제됨</span>' : ''}${it.old ? '<span class="badge b-old">이전 판일 수 있음</span>' : ''}<span>${esc(it.b)}</span><span>게시 ${esc(it.d)}</span></span>
+      <span class="m"><span class="badge ${gc}">${gn}</span>${it.dr ? '<span class="badge b-dr">약제</span>' : ''}${it.del ? '<span class="badge b-del">삭제됨</span>' : ''}${it.old ? '<span class="badge b-old">이전 판일 수 있음</span>' : ''}<span>${esc(it.b)}</span><span>게시 ${esc(it.d)}</span>${CFG.ai ? pickBtn(it.k) : ''}</span>
       <span class="snip">${hl(snippet(it, q), q)}</span></summary>
-      <div class="body">${hl(it.x, q)}\n\n<a href="${url}" target="_blank" rel="noopener">심평원 원문 보기 ↗</a>\n<button class="pick" type="button" data-k="${esc(it.k)}" aria-pressed="${AI.sel.includes(it.k)}">${AI.sel.includes(it.k) ? '✓ AI 판정에 쓰는 중' : '＋ AI 판정에 쓰기'}</button></div>`;
+      <div class="body">${hl(it.x, q)}\n\n<a href="${url}" target="_blank" rel="noopener">심평원 원문 보기 ↗</a>${CFG.ai ? '\n' + pickBtn(it.k) : ''}</div>`;
     box.appendChild(d);
   }
   shown += next.length;
@@ -165,11 +164,11 @@ function run() {
     document.body.classList.toggle('home', !q);
     $('res').innerHTML = ''; shown = 0;
     renderCards(q);
-    if (!q) { lastHits = []; $('more').hidden = true; $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.'; return; }
+    if (!q) { lastHits = []; syncAI(); $('more').hidden = true; $('msg').textContent = '검사 이름이나 상황을 입력하세요. 여러 단어를 띄어 쓰면 모두 들어간 기준을 찾습니다.'; return; }
     lastHits = search(q);
     $('msg').textContent = lastHits.length ? `${lastHits.length.toLocaleString()}건 찾음 · 제목에 들어간 기준부터, 같은 순위면 최근 것부터 보여 줍니다.` : '찾은 기준이 없습니다. 다른 이름(예: MRI ↔ 자기공명)이나 검사 코드로 찾아보세요.' + ($('scope').value !== 'all' ? ' 찾을 범위를 "전체"로 바꾸면 수술·처치 기준까지 찾습니다.' : '');
     renderMore(q);
-    if ($('ai').open) renderSel();
+    syncAI();
   }, 120);
 }
 
@@ -180,7 +179,7 @@ $('more').addEventListener('click', () => renderMore($('q').value.trim()));
 /* ───── AI 삭감 위험 판정 (참고용) ─────
    「판정하기」를 누를 때만 고른 기준 key와 환자 상태를 중계 서버(CFG.ai)로 보냄. 기준 원문은 서버가 공개 자료에서 직접 꺼냄.
    본인 Anthropic 키를 넣으면 그 키를 함께 보내 Claude로, 넣지 않으면 Cloudflare 무료 모델로 판정함. */
-const AI = { sel: [], busy: false };
+const AI = { sel: [], manual: false, copied: '', busy: false };
 const AI_MAX = 5, KEY_LS = 'crit.aikey';
 const PII = [
   [/\d{6}\s*[-–]?\s*[1-8]\d{6}/, '주민등록번호'],
@@ -193,25 +192,83 @@ const PII = [
 const PF = { note: 'pNote', test: 'pTest', dx: 'pDx', sx: 'pSx', prior: 'pPrior', results: 'pRes', setting: 'pSet', age: 'pAge', sex: 'pSex', extra: 'pExtra' };
 const VERD = { high: ['인정 가능성 높음', 'v-high'], unclear: ['애매 · 정보 더 필요', 'v-unclear'], risk: ['삭감 위험', 'v-risk'] };
 
-function aiKeys() { return AI.sel.length ? AI.sel : lastHits.slice(0, 3).map(it => it.k); }
-function renderSel() {
-  const ul = $('aiSel'); ul.innerHTML = '';
-  const auto = !AI.sel.length;
-  for (const k of aiKeys()) {
-    const it = BYK.get(k); if (!it) continue;
-    const li = document.createElement('li');
-    li.innerHTML = `<span>${auto ? '<i>(자동)</i> ' : ''}${esc(it.t)} <small class="hint">· ${esc((GROUP[it.g] || ['기준'])[0])} · ${esc(it.d)}</small></span>${auto ? '' : `<button type="button" data-k="${esc(k)}" aria-label="빼기">빼기</button>`}`;
-    ul.appendChild(li);
-  }
-  if (!ul.children.length) ul.innerHTML = '<li><span class="hint">아직 고른 기준이 없습니다. 위에서 검사를 검색하세요.</span></li>';
+/* 판정에 쓸 기준 고르기: AI 상자 안의 「하려는 검사 · 처방」 칸이 곧 검색칸. 찾은 기준을 바로 아래에 보여 줌.
+   직접 고르기 전에는 위쪽 3건을 자동으로 씀. 비슷한 것만 찾았을 때는 엉뚱한 기준으로 판정하지 않게 자동으로 쓰지 않음 */
+const AI_AUTO = 3, AI_LIST = 5;
+let found = { q: null, hits: [], near: false }, listN = AI_LIST;
+const DOSE = /^\d[\d.,/]*\s*(mg|mcg|g|ml|iu|단위|정|캡슐|회|%|밀리그램|밀리그람)?$/i;
+function findCriteria(text) {
+  let near = false;
+  const lists = text.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean).slice(0, 5).map(t => {
+    const top = $('q').value.trim();
+    if (t === top && lastHits.length) return lastHits;
+    const words = t.split(/\s+/).filter(w => !DOSE.test(w)), q = words.join(' ');
+    if (!q) return [];
+    let r = search(q, 'tm', false);
+    if (!r.length) r = cardsFor(q).flatMap(c => (c.src || []).map(s => BYK.get([...new URLSearchParams(s.k).values()].join('_')))).filter(Boolean);   // 요약 카드가 있는 검사는 그 근거 고시
+    if (!r.length) r = search(q, 'all', false);
+    if (r.length) return r;
+    for (let n = words.length - 1; n > 0 && !r.length; n--) r = search(words.slice(0, n).join(' '), 'tm', false);
+    if (r.length) near = true;
+    return r;
+  });
+  const hits = new Set();   // 검사를 여러 개 적으면 번갈아 하나씩
+  for (let i = 0; i < Math.max(0, ...lists.map(l => l.length)); i++) for (const l of lists) if (l[i]) hits.add(l[i].k);
+  return { hits: [...hits], near };
 }
-function togglePick(k) {
-  const i = AI.sel.indexOf(k);
-  if (i >= 0) AI.sel.splice(i, 1);
-  else { if (AI.sel.length >= AI_MAX) { aiMsg(`기준은 ${AI_MAX}개까지 고를 수 있습니다.`); return; } AI.sel.push(k); }
+function refreshFound() {
+  if (!D) return;
+  const q = $('pTest').value.trim() || $('q').value.trim(), id = q + '|' + lastHits.length + (lastHits[0] ? lastHits[0].k : '');
+  if (found.q === id) return;
+  found = { q: id, text: q, ...findCriteria(q) }; listN = AI_LIST;
+  if (!AI.sel.length) AI.manual = false;
+}
+/* 위 검색칸에서 옮겨 온 글이면 위에서 다시 검색할 때 따라 바뀜. 직접 적은 글은 그대로 둠 */
+function syncAI() {
+  const t = $('pTest'), q = $('q').value.trim();
+  if ($('ai').open && (!t.value || t.value === AI.copied)) t.value = AI.copied = q.slice(0, 200);
+  if ($('ai').open) renderSel();
+}
+function aiKeys() { refreshFound(); return AI.manual ? AI.sel : found.near ? [] : found.hits.slice(0, AI_AUTO); }
+const pickBtn = k => `<button class="pick" type="button" data-k="${esc(k)}" aria-pressed="${AI.sel.includes(k)}">${AI.sel.includes(k) ? '✓ AI 판정에 쓰는 중' : '＋ AI 판정에 쓰기'}</button>`;
+function renderSel(msg) {
+  const ul = $('aiSel'), used = aiKeys(), rest = found.hits.filter(k => !used.includes(k));
+  const row = (k, on) => {
+    const it = BYK.get(k); if (!it) return '';
+    return `<li class="${on ? 'on' : ''}"><span>${on ? `<b>${AI.manual ? '✓' : '✓ (자동)'}</b> ` : ''}${esc(it.t)} <small class="hint">· ${esc((GROUP[it.g] || ['기준'])[0])} · ${esc(it.d)}</small></span><button type="button" data-k="${esc(k)}" aria-label="${esc(it.t)} ${on ? '빼기' : '판정에 쓰기'}">${on ? '빼기' : '＋ 쓰기'}</button></li>`;
+  };
+  const say = t => `<li class="say" role="status"><span>${esc(t)}</span></li>`;
+  let h = msg ? say(msg) : '';
+  if (!D) h += say('기준 자료를 불러오는 중입니다…');
+  else if (!found.text && !used.length) h += say('위 칸에 검사나 약 이름을 적으면 여기에 기준이 나옵니다.');
+  else {
+    if (!found.hits.length && found.text) h += say(`「${found.text}」로 찾은 기준이 없습니다. 「뇌 MRI」, 「신경전도」처럼 짧게 적어 보세요.`);
+    else if (found.near) h += say('딱 맞는 기준이 없어 비슷한 기준을 보여 줍니다. 맞는 것이 있으면 「＋ 쓰기」를 누르세요.');
+    h += used.map(k => row(k, true)).join('');
+    if (rest.length) h += (used.length ? '<li class="say"><span>다른 기준도 쓰려면 「＋ 쓰기」를 누르세요.</span></li>' : '') + rest.slice(0, listN).map(k => row(k, false)).join('');
+    if (rest.length > listN) h += `<li class="say"><button type="button" data-more>기준 더 보기 (${rest.length - listN}건 남음)</button></li>`;
+  }
+  ul.innerHTML = h;
+}
+function setSel(keys) {
+  AI.sel = keys; AI.manual = true;
   document.querySelectorAll('.pick').forEach(b => { const on = AI.sel.includes(b.dataset.k); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ AI 판정에 쓰는 중' : '＋ AI 판정에 쓰기'; });
+}
+const FULL = `기준은 ${AI_MAX}개까지 쓸 수 있습니다. 하나를 빼고 다시 누르세요.`;
+/* AI 상자 안에서 누름: 자동으로 들어간 것까지 보이는 그대로에서 더하고 뺌 */
+function toggleUsed(k) {
+  const cur = aiKeys(), on = cur.includes(k);
+  if (!on && cur.length >= AI_MAX) { renderSel(FULL); return; }
+  setSel(on ? cur.filter(x => x !== k) : [...cur, k]); renderSel();
+}
+/* 아래 검색 결과에서 누름: 누른 것만 고름 */
+function togglePick(k) {
+  const on = AI.sel.includes(k);
+  if (!on && AI.sel.length >= AI_MAX) { $('ai').open = true; renderSel(FULL); $('aiSel').scrollIntoView({ block: 'center' }); return; }
+  setSel(on ? AI.sel.filter(x => x !== k) : [...AI.sel, k]);
+  if (!AI.sel.length) AI.manual = false;
+  if (!on) $('ai').open = true;
   renderSel();
-  if (AI.sel.length && i < 0) $('ai').open = true;
 }
 function aiMsg(t, cls) { $('aiOut').innerHTML = `<div class="${cls || 'warn'}">${esc(t)}</div>`; }
 function patient() { const p = {}; for (const [k, id] of Object.entries(PF)) p[k] = $(id).value.trim(); return p; }
@@ -228,7 +285,7 @@ async function judge() {
   if (AI.busy) return;
   if (!CFG.ai) { aiMsg('AI 판정 서버가 아직 준비되지 않았습니다.'); return; }
   const keys = aiKeys();
-  if (!keys.length) { aiMsg('먼저 위에서 검사를 검색하고 판정에 쓸 기준을 고르세요.'); return; }
+  if (!keys.length) { aiMsg('판정에 쓸 기준이 없습니다. 맨 위 「하려는 검사 · 처방」 칸에 검사 이름을 적고 기준을 고르세요.'); return; }
   const p = patient();
   if (!p.test) p.test = $('q').value.trim();
   if (!(p.dx || p.sx || p.results || p.prior || p.note)) { aiMsg('기록지를 넣거나 상병명·증상 등 환자 상태를 하나 이상 적어 주세요.'); return; }
@@ -358,13 +415,18 @@ async function ocrNote(file) {
   });
 }
 
-function aiClear() { for (const id of Object.values(PF)) $(id).value = ''; $('aiOut').innerHTML = ''; $('noteMsg').textContent = '붙여넣으면 이름·주민번호·등록번호·연락처를 자동으로 [가림] 처리합니다. 보내기 전에 남은 개인정보가 없는지 꼭 확인하세요.'; }
+function aiClear() { for (const id of Object.values(PF)) $(id).value = ''; setSel([]); AI.manual = false; renderSel(); $('aiOut').innerHTML = ''; $('noteMsg').textContent = '붙여넣으면 이름·주민번호·등록번호·연락처를 자동으로 [가림] 처리합니다. 보내기 전에 남은 개인정보가 없는지 꼭 확인하세요.'; }
 
-$('res').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) togglePick(b.dataset.k); });
-$('aiSel').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) togglePick(b.dataset.k); });
+$('res').addEventListener('click', e => { const b = e.target.closest('.pick'); if (b) { e.preventDefault(); togglePick(b.dataset.k); } });   // 제목 줄 안의 버튼이라 펼쳐지지 않게
+$('aiSel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) toggleUsed(b.dataset.k); else { listN += 10; renderSel(); }
+});
+let aiTimer = 0;
+$('pTest').addEventListener('input', () => { clearTimeout(aiTimer); aiTimer = setTimeout(renderSel, 150); });
 $('aiGo').addEventListener('click', judge);
 $('aiClear').addEventListener('click', aiClear);
-$('ai').addEventListener('toggle', () => { if ($('ai').open) { renderSel(); if (!$('pTest').value) $('pTest').value = $('q').value.trim(); } });
+$('ai').addEventListener('toggle', syncAI);
 $('aiKey').addEventListener('input', showTrack);
 $('ai').hidden = !CFG.ai;
 try { const sk = localStorage.getItem(KEY_LS); if (sk) { $('aiKey').value = sk; $('aiKeySave').checked = true; } } catch (e) {}
