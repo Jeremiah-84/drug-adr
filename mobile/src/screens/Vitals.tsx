@@ -20,10 +20,10 @@ type View = {
   note: string;
 };
 
-function useVitalsView(): View {
-  const { s, me, L, F } = useApp();
+function useVitalsView(tab: VitalsTab): View {
+  const { me, L, F } = useApp();
   const bp = me.bp, glu = me.glu;
-  if (s.vt === 'bp') {
+  if (tab === 'bp') {
     const rows = bp.map(e => ({ ...trBadge(bpSt(e.s, e.di), L), d: e.d, time: e.time, big: `${e.s}/${e.di}`, sub: e.p > 0 ? F('맥박 {0}', e.p) : '' }));
     const last7 = bp.slice(0, 7).reverse();
     return {
@@ -58,14 +58,53 @@ function useVitalsView(): View {
   };
 }
 
-export function Vitals() {
-  const { s, me, set, t, L } = useApp();
-  const vt = useVitalsView();
-  // Tap a record to correct or delete it in the same sheet used for adding.
+/** Saved readings, newest first. Tapping one opens the sheet to correct or delete it. */
+function VitalsRows({ tab, rows, max }: { tab: VitalsTab; rows: Row[]; max?: number }) {
+  const { me, set, L } = useApp();
   const open = (i: number) => {
-    if (s.vt === 'bp') { const e = me.bp[i]; set(x => ({ sheet: true, form: { ...x.form, s: e.s, di: e.di, p: e.p, edit: i } })); }
-    else { const e = me.glu[i]; set(x => ({ sheet: true, form: { ...x.form, v: e.v, when: e.when, edit: i } })); }
+    if (tab === 'bp') { const e = me.bp[i]; set(x => ({ vt: tab, sheet: true, form: { ...x.form, s: e.s, di: e.di, p: e.p, edit: i } })); }
+    else { const e = me.glu[i]; set(x => ({ vt: tab, sheet: true, form: { ...x.form, v: e.v, when: e.when, edit: i } })); }
   };
+  return (
+    <>
+      {rows.slice(0, max).map((r, i) => (
+        <button key={rows.length - i} className="tap hov" onClick={() => open(i)} aria-label={`${r.d} ${r.time} ${r.big} · ${L('고치기')}`}
+          style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}>
+          <div className="tnum" style={{ width: 46, flex: 'none' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--color-accent-700)' }}>{r.d}</div>
+            <div className="muted" style={{ fontSize: 10.5 }}>{r.time}</div>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <span className="g tnum" style={{ fontSize: 22 }}>{r.big}</span> <span className="muted" style={{ fontSize: 11.5, fontStyle: 'italic' }}>{r.sub}</span>
+          </div>
+          <Badge b={r} style={{ fontSize: 10.5, padding: '1px 8px', alignSelf: 'center' }} />
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** 기록 tab: the latest readings of one kind, with a button to add one and a link to the full notebook. */
+export function VitalsRecent({ tab }: { tab: VitalsTab }) {
+  const { set, go, t, L, F } = useApp();
+  const v = useVitalsView(tab);
+  return (
+    <div className="mcard col" style={{ padding: '14px 16px 16px' }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <span className="serif" style={{ fontSize: 16, fontWeight: 600 }}>{tab === 'bp' ? t.bp : t.glu} <span className="muted" style={{ fontSize: 11.5 }}>{v.unit}</span></span>
+        {v.rows.length > 0 && (
+          <button className="tap" onClick={() => { set({ vt: tab }); go('vitals'); }} style={{ fontSize: 13, color: 'var(--color-accent-700)', padding: '6px 0 6px 12px' }}>{F('모두 보기 ({0})', v.rows.length)}</button>
+        )}
+      </div>
+      {v.rows.length ? <VitalsRows tab={tab} rows={v.rows} max={3} /> : <span className="sub" style={{ padding: '6px 0 2px' }}>{L('아직 기록이 없어요')}</span>}
+      <button className="btn btn-secondary" style={{ marginTop: 14, minHeight: 44 }} onClick={() => set(x => ({ vt: tab, sheet: true, form: { ...x.form, edit: undefined } }))}>{v.addLabel}</button>
+    </div>
+  );
+}
+
+export function Vitals() {
+  const { s, set, t, L } = useApp();
+  const vt = useVitalsView(s.vt);
   return (
     <div className="page">
       <Back />
@@ -111,19 +150,7 @@ export function Vitals() {
       {vt.rows.length > 0 && (
         <div className="col">
           <SecHead name={t.records} />
-          {vt.rows.map((r, i) => (
-            <button key={vt.rows.length - i} className="tap hov" onClick={() => open(i)} aria-label={`${r.d} ${r.time} ${r.big} · ${L('고치기')}`}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}>
-              <div className="tnum" style={{ width: 46, flex: 'none' }}>
-                <div style={{ fontSize: 12.5, color: 'var(--color-accent-700)' }}>{r.d}</div>
-                <div className="muted" style={{ fontSize: 10.5 }}>{r.time}</div>
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <span className="g tnum" style={{ fontSize: 22 }}>{r.big}</span> <span className="muted" style={{ fontSize: 11.5, fontStyle: 'italic' }}>{r.sub}</span>
-              </div>
-              <Badge b={r} style={{ fontSize: 10.5, padding: '1px 8px', alignSelf: 'center' }} />
-            </button>
-          ))}
+          <VitalsRows tab={s.vt} rows={vt.rows} />
           <span className="sub" style={{ fontSize: 12, paddingTop: 8 }}>{L('잘못 적은 기록은 눌러서 고치거나 지울 수 있어요')}</span>
         </div>
       )}
@@ -137,7 +164,7 @@ const WHEN = ['공복', '식후 2시간', '취침 전'];
 
 export function VitalsSheet() {
   const { s, me, set, edit, flash, t, L, F } = useApp();
-  const vt = useVitalsView();
+  const vt = useVitalsView(s.vt);
   const [ask, setAsk] = useState(false);
   if (!s.sheet) return null;
   const f = s.form, isBp = s.vt === 'bp';
