@@ -1,5 +1,5 @@
 /* 메디스캔 프로 확장의 급여체크 탭: 의료진 로그인(lamplit.kr 과 같은 계정, 운영자가 면허 확인 후 승인)을 해야 열림.
-   로그인 확인이 끝난 뒤에만 criteria.js, scan.js 를 불러옴. 화면만 잠그는 것이며 기준 자료 자체는 공개 자료임.
+   로그인 확인이 끝난 뒤에만 criteria.js 등 나머지를 불러옴. 화면만 잠그는 것이며 기준 자료 자체는 공개 자료임.
    로그인 서버로 보내는 것은 이메일·비밀번호·로그인 토큰뿐. 환자 정보·화면 글자는 보내지 않음. */
 'use strict';
 (() => {
@@ -29,7 +29,7 @@
       const { user } = await api('GET', '/me');
       if (!user || user.status !== 'approved') { show('pending'); return; }
       el('gateWho').textContent = `${user.nick || user.name} 님`;
-      if (!opened) { opened = true; await load('criteria.js'); await load('scan.js'); }
+      if (!opened) { opened = true; for (const f of ['criteria.js', 'scan.js', 'rules.js', 'values.js', 'check.js']) await load(f); }
       document.body.classList.remove('locked');
     } catch (e) {
       if (e.status === 401) { tok.del(); show('login'); }

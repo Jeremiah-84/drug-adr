@@ -76,8 +76,35 @@ const cell = (t, x, y, w = 60) => ({ t, x, y, w, h: 16 });
   for (const [c, want] of [[['R51', '두통'], ['R51 두통']], [['편두통 (G43.9)'], ['G43.9 편두통']], [['R51', '홍길동'], []], [['E6541', '뇌파검사'], []], [['진단: 파킨슨병 의증'], ['파킨슨병 의증']], [['M5456', '요통, 요추부'], ['M5456 요통, 요추부']], [['A305 호실'], []], [['가족력: 당뇨'], []]]) {
     e = await ex(c.map((t, i) => cell(t, i * 100, 0))); ok('상병: ' + c.join(' | '), () => assert.deepEqual(e.dx, want));
   }
+  /* 급여 조건 체크: 고른 검사에 필요한 값만 읽기 */
+  const base = emr.url(), ck = async (q, id) => {
+    await emr.goto(base + q); await emr.bringToFront();
+    await fr.evaluate(id => { document.getElementById('ck').open = true; document.querySelector(`#ckGroups [data-t=${id}]`).click(); document.getElementById('ckGo').click(); }, id);
+    await fr.waitForFunction(() => !document.getElementById('ckGo').disabled && /찾음|못했/.test(document.getElementById('ckMsg').textContent));
+    return fr.evaluate(() => ({ age: document.getElementById('ckAge').value, sex: (document.querySelector('#ckSex [aria-pressed=true]') || {}).textContent, dx: document.getElementById('ckDx').value, msg: document.getElementById('ckMsg').textContent, on: [...document.querySelectorAll('#ckQs [aria-pressed=true]')].map(b => b.dataset.k + '=' + b.dataset.v).concat([...document.querySelectorAll('#ckQs input')].map(i => i.dataset.n + '=' + i.value)), v: document.querySelector('#ckOut .v b').textContent, out: document.getElementById('ckOut').innerText }));
+  };
+  sent = [];
+  let c = await ck('?lab', 'dem'); console.log(c.msg, c.on);
+  ok('조건 체크: 정확한 나이·성별·상병', () => { assert.equal(c.age, '67'); assert.equal(c.sex, '남'); assert(/G439/.test(c.dx) && !/홍길동/.test(c.dx)); });
+  ok('조건 체크: 치매약은 가장 최근 MMSE·CDR 과 약', () => { for (const x of ['drug=don', 'mm=18', 'cdr=1']) assert(c.on.includes(x), x + ' ' + c.on); });
+  await fr.evaluate(() => { document.getElementById('ck-dz-ad').click(); document.getElementById('ck-ph-cont').click(); });
+  c = await fr.evaluate(() => ({ ev: document.getElementById('ck-ev-12').getAttribute('aria-pressed'), v: document.querySelector('#ckOut .v b').textContent, src: document.querySelectorAll('#ckOut details').length, tag: document.querySelectorAll('#ckQs .au.sc').length }));
+  ok('조건 체크: 답에 따라 나온 질문도 읽은 값으로 채우고 표시함', () => { assert.equal(c.ev, 'true'); assert(c.tag >= 4); assert(c.src > 0); });
+  await p.bringToFront(); await fr.evaluate(() => document.getElementById('ckWork').scrollIntoView()); await shot('5-check.png');
+  await fr.evaluate(() => { const i = document.getElementById('ckn-mm'); i.value = '25'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  c = await ck('?lab', 'dem'); ok('조건 체크: 직접 고친 값은 다시 읽어도 남음', () => assert(c.on.includes('mm=25')));
+  c = await ck('?lab', 'vitd'); ok('조건 체크: 관계없는 값은 안 읽음', () => assert(!/MMSE|아리셉트/.test(c.msg)));
+  c = await ck('?other', 'binj'); console.log(c.msg, c.on);
+  ok('조건 체크: 다른 환자면 전에 넣은 답을 버림', () => { assert.equal(c.age, '72'); assert.equal(c.sex, '여'); assert(/M81/.test(c.dx) && !/G439/.test(c.dx)); assert(/환자가 바뀐/.test(c.msg)); });
+  ok('조건 체크: 주사제는 T-score 와 약', () => { for (const x of ['drug=dmab', 'why=t25']) assert(c.on.includes(x), x); });
+  c = await ck('?other', 'dem'); ok('조건 체크: 앞 환자의 MMSE 가 남지 않음', () => assert(c.on.includes('mm=') && c.on.includes('mm=') && !c.on.includes('mm=25')));
+  ok('조건 체크는 아무 데도 보내지 않음', () => assert.deepEqual(sent, []));
+  await fr.evaluate(() => { const q = document.getElementById('q'); q.value = '두통 MRI'; q.dispatchEvent(new Event('input')); });
+  ok('검색어로 조건 체크 바로 가기', () => {}); assert.equal(await f.locator('#ckHit button').first().innerText(), '뇌 MRI · MRA');
+  await p.bringToFront();
   await p.click('#tabAdr'); await p.click('#clearAll'); r = await v();
   ok('약 탭의 새 환자가 급여체크 칸도 지움', () => assert.deepEqual([r.pAge, r.pSex, r.pDx, r.pExtra], ['', '', '', '']));
+  assert.deepEqual(await fr.evaluate(() => [document.getElementById('ckAge').value, document.getElementById('ckDx').value, document.querySelectorAll('#ckQs .au.sc').length]), ['', '', 0]); ok('새 환자가 조건 체크도 지움', () => {});
   await p.click('#tabCrit'); await f.locator('.whobar [data-logout]').click(); await f.locator('#gateForm').waitFor(); ok('로그아웃하면 다시 잠김', () => {});
   await f.locator('#gateMail').fill('a@b.kr'); await f.locator('#gatePw').fill('right-pass'); await f.locator('#gateKeep').check(); await f.locator('#gateGo').click(); await f.locator('#q').waitFor();
   await p.close(); const p2 = await ctx.newPage(); await p2.goto(`chrome-extension://${id}/panel.html`); await p2.click('#tabCrit'); await p2.frameLocator('#critframe').locator('#q').waitFor(); ok('로그인 유지를 켜면 패널을 다시 열어도 유지', () => {});

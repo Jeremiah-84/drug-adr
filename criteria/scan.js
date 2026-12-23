@@ -104,9 +104,9 @@ const LABELISH = /^(과거력|가족력|사회력|수술력|현병력|주호소|
 /* 읽은 조각들 → { ages:[{v,why}], sexes, dx:[글], hx:[글], drugs:[글] }. 화면 틀(frame)마다 따로 줄을 만듦 */
 function extractPatient(frames, opt) {
   const { dn = new Map(), mask = x => x, now = new Date() } = opt || {};
-  const S = { age: [], sex: [] }, Wk = { age: [], sex: [] }, dx = [], hx = [], drugs = [], names = new Set();
+  const S = { age: [], sex: [], yr: [] }, Wk = { age: [], sex: [], yr: [] }, dx = [], hx = [], drugs = [], meds = [], names = new Set();
   const put = (o, k, v, why) => { if (v && !o[k].some(x => x.v === v)) o[k].push({ v, why }); };
-  const putAge = (o, a, why) => { a = +a; if (a >= 0 && a <= 120) put(o, 'age', ageBand(a), why || `${a}세`); };
+  const putAge = (o, a, why) => { a = +a; if (a >= 0 && a <= 120) { put(o, 'age', ageBand(a), why || `${a}세`); if (!o.yr.some(x => x.v === a)) o.yr.push({ v: a, why: why || '' }); } };
   const enNames = new Set([...dn.values()].filter(v => /^[a-z-]{6,}$/.test(v)));
 
   for (const items of frames) {
@@ -144,7 +144,7 @@ function extractPatient(frames, opt) {
             const a = /^(?:만\s*)?(\d{1,3})\s*(세|Y|yrs?|yo|개월)?(?![\d.\-/%])/i.exec(t); if (!a) return false;
             putAge(S, a[2] === '개월' ? 0 : a[1], `나이 ${a[1]}${a[2] === '개월' ? '개월' : ''}`); return true;
           }
-          const g = new RegExp(`^(${SEX_RE})(?![가-힣A-Za-z])`, 'i').exec(t); if (!g) return false;
+          const g = new RegExp(`^(${SEX_RE})(?![가-힣A-Za-z\\d])`, 'i').exec(t); if (!g) return false;
           put(S, 'sex', sexOf(g[1]), `성별 ${g[1]}`); return true;
         };
         if (lab[2]) { take(lab[2]); return; }
@@ -218,6 +218,7 @@ function extractPatient(frames, opt) {
           }
           if (!hit && /^[a-z-]{6,}$/i.test(w) && enNames.has(w.toLowerCase())) hit = [w, w.toLowerCase()];
           if (!hit || /^(glucose|calcium|sodium|potassium|magnesium|albumin|creatinine|oxygen|water|thrombin|heparin|urea|ferritin|cortisol|iodine|protein|estradiol|progesterone|testosterone|insulin)$/i.test(hit[1])) return;
+          meds.push({ t: c.t, ing: hit[1] });
           const v = /^[a-z]/i.test(hit[0]) ? hit[1] : `${hit[0]}(${hit[1]})`;
           if (!drugs.some(q => q === v || q.endsWith(`(${hit[1]})`) || q === hit[1])) drugs.push(v);
         });
@@ -228,7 +229,23 @@ function extractPatient(frames, opt) {
   return {
     ages: S.age.length ? S.age : Wk.age, sexes: S.sex.length ? S.sex : Wk.sex,
     dx: dx.map(scrub).slice(0, 12), hx: hx.map(scrub).slice(0, 3), drugs: drugs.slice(0, 20),
+    years: S.yr.length ? S.yr : Wk.yr, meds,   // 정확한 나이와 약 줄은 급여 조건 체크(check.js)만 이 컴퓨터 안에서 씀. AI 칸에는 나이대만 들어감
   };
+}
+
+/* 지금 앞에 있는 탭의 글자를 읽음. AI 칸 채우기와 조건 체크가 함께 씀. say: 안내를 보여 줄 곳 */
+async function grabScreen(say) {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab) throw new Error('열린 화면이 없습니다');
+  if (tab.url && !/^https?:/.test(tab.url)) { say('이 화면은 브라우저가 읽지 못하게 막은 화면입니다. EMR 화면을 앞에 띄우고 다시 눌러 주세요.'); return null; }
+  const go = () => chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: readScreen });
+  try { return (await go()).map(r => r.result || []); }
+  catch (e) {   // 이 사이트 권한이 아직 없을 때만 허용을 요청 (주소를 알면 그 사이트만)
+    say('화면을 읽도록 허용해 주세요.');
+    const ok = await chrome.permissions.request({ origins: tab.url ? [new URL(tab.url).origin + '/*'] : ['https://*/*', 'http://*/*'] });
+    if (!ok) { say('허용하지 않아 화면을 읽지 않았습니다.'); return null; }
+    return (await go()).map(r => r.result || []);
+  }
 }
 
 /* ── 화면 ── */
@@ -276,23 +293,10 @@ if (typeof document !== 'undefined' && document.getElementById('scanGo')) {
     box.hidden = false;
   }
 
-  async function grab() {
-    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    if (!tab) throw new Error('열린 화면이 없습니다');
-    if (tab.url && !/^https?:/.test(tab.url)) { say('이 화면은 브라우저가 읽지 못하게 막은 화면입니다. EMR 화면을 앞에 띄우고 다시 눌러 주세요.'); return null; }
-    const go = () => chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: readScreen });
-    try { return (await go()).map(r => r.result || []); }
-    catch (e) {   // 이 사이트 권한이 아직 없을 때만 허용을 요청 (주소를 알면 그 사이트만)
-      say('화면을 읽도록 허용해 주세요.');
-      const ok = await chrome.permissions.request({ origins: tab.url ? [new URL(tab.url).origin + '/*'] : ['https://*/*', 'http://*/*'] });
-      if (!ok) { say('허용하지 않아 화면을 읽지 않았습니다.'); return null; }
-      return (await go()).map(r => r.result || []);
-    }
-  }
   $('scanGo').addEventListener('click', async () => {
     const g = ++gen; $('scanGo').disabled = true; say('화면 읽는 중…');
     try {
-      const frames = await grab();
+      const frames = await grabScreen(say);
       if (!frames || g !== gen) return;
       if (frames.flat().reduce((n, x) => n + x.t.length, 0) < 20) { say('화면에서 글자를 읽지 못했습니다. 그림으로 된 화면일 수 있으니 아래 기록지 칸에 캡처 그림을 붙여넣어 주세요.'); return; }
       const r = extractPatient(frames, { dn: DN, mask: maskPII });

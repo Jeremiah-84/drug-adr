@@ -21,14 +21,14 @@ p = os.path.join(dist, "panel.html"); t = open(p, encoding="utf-8").read()
 open(p, "w", encoding="utf-8").write(ext_tab(t, True))
 crit = ext_tab(open(os.path.join(root, "criteria", "page.html"), encoding="utf-8").read(), True)
 for a, b in (("<!--WEBHEAD-->\n", ""), ("{{NAME_EN}}", "MediScan Pro Coverage"), ("<h1>{{NAME}} ", "<h1>급여체크 "), ('<body class="home">', '<body class="home locked">'),
-             ('<script src="config.js"></script>', '<script src="crit-config.js"></script>'), ('<script src="criteria.js"></script>', '<script src="gate.js"></script>')):
+             ('<script src="config.js"></script>', '<script src="crit-config.js"></script>'), ('<script src="criteria.js"></script>\n<script src="rules.js"></script>\n<script src="check.js"></script>', '<script src="gate.js"></script>')):
     assert crit.count(a) == 1, a
     crit = crit.replace(a, b)
 crit = re.sub(r"<br>같은 제작자의 약 부작용 검색 도구:.*", "", crit).replace("{{NAME}}", "급여체크")
 assert 'id="gate"' in crit and "scanGo" in crit and "{{" not in crit
 open(os.path.join(dist, "crit.html"), "w", encoding="utf-8").write(crit)
 open(os.path.join(dist, "crit-config.js"), "w").write("window.ADR_CONFIG=" + json.dumps({"mode": "ext", "remote": remote, "ai": AI_URL, "pro": PRO_API}) + ";\n")
-for f in ("criteria.js", "gate.js", "scan.js"): shutil.copy(os.path.join(root, "criteria", f), dist)
+for f in ("criteria.js", "gate.js", "scan.js", "check/rules.js", "check/values.js", "check/check.js"): shutil.copy(os.path.join(root, "criteria", f), dist)
 # 바코드(웹 카메라 전용)·포털 페이지용 자료는 확장에 필요 없어서 뺌
 shutil.copytree(os.path.join(root, "docs", "data"), os.path.join(dist, "data"), ignore=shutil.ignore_patterns("barcode.json", "brief.json", "history_*.json", "seq.json", "criteria-version.json", "crit"))
 # 효능·효과(ee)·용법·용량(ud) 원문은 lamplit 약 사전 화면용이라 확장 패키지에서는 빼서 크기를 그대로 둠
