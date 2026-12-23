@@ -1,7 +1,8 @@
 import type React from 'react';
+import { useState } from 'react';
 import { bpSt, gluSt } from '../data';
 import { slotViews, stampMonth, trBadge, adherence } from '../derive';
-import { quizOf, storyOf, pageNo } from '../daily';
+import { comicSrc, quizOf, storyOf, pageNo } from '../daily';
 import { dayKey, useApp } from '../state';
 import type { Screen } from '../config';
 import { Badge } from '../ui';
@@ -37,6 +38,7 @@ export function Home() {
   const initial = (me.name || L(me.rel)).slice(0, 1);
   const lastScan = me.scans[0];
   const story = storyOf(me, s.lang).item, quiz = quizOf(me, s.lang).item;
+  const comic = comicSrc(story, 1), [noPic, setNoPic] = useState<string | null>(null);
   const qDone = s.quiz?.d === dayKey() && (!s.quiz.q || s.quiz.q === quiz.q);
   const quizState = !qDone ? '아직 풀지 않음' : s.quiz!.pick === quiz.a ? '정답' : '풀이 완료';
   const stamps = stampMonth(me);
@@ -168,7 +170,9 @@ export function Home() {
       )}
 
       <button className="tap mcard" onClick={() => go('today')} style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 4, textAlign: 'left' }}>
-        <span className="ico-tile" style={{ width: 52, height: 52, borderRadius: 16 }}><BookOpen size={24} stroke="currentColor" /></span>
+        {comic && noPic !== comic
+          ? <img src={comic} alt="" onError={() => setNoPic(comic)} style={{ width: 72, height: 72, objectFit: 'cover', flex: 'none', display: 'block' }} />
+          : <span className="ico-tile" style={{ width: 52, height: 52, borderRadius: 16 }}><BookOpen size={24} stroke="currentColor" /></span>}
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span style={{ fontSize: 12.5, color: 'var(--ms-mute)' }}>{L('오늘의 페이지')} · No.{pageNo()}</span>
           <span className="ellip" style={{ fontSize: 15.5, fontWeight: 700 }}>{L(story.title)}</span>

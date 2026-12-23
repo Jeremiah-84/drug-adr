@@ -7,7 +7,11 @@ import { SITE } from './native';
 import type { Member } from './state';
 
 /** `ing` = Korean ingredient name, used to put a story about the person's own medicine first. */
-export interface Story { ing: string; en: string; title: string; lead: string; body: string; note?: string }
+export interface Story { ing: string; en: string; title: string; lead: string; body: string; note?: string;
+  /** Set in daily.json: the story's id, and the captions of its four-panel comic when it has one. */
+  id?: string; comic?: string[] }
+/** Picture n (1–4) of a story's comic, or null. Loaded from the site, so new comics need no app update. */
+export const comicSrc = (x: Story, n: number) => (x.id && x.comic?.length === 4 ? `${SITE}m/comics/${x.id}-${n}.jpg` : null);
 export const STORIES: Story[] = [
   { ing: '메트포르민', en: 'DIABEX · METFORMIN', title: '라일락 꽃에서 온 당뇨약',
     lead: '다이아벡스의 성분 메트포르민은 중세 유럽에서 소변이 잦은 증상에 쓰던 약초 갈레가, 흔히 프렌치 라일락이라 불리는 식물에서 출발했습니다.',
