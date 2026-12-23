@@ -12,6 +12,7 @@ import { LAMPLIT, openLamplit } from '../native';
 import { XPUZZLES, layout, xwRestore } from '../xword';
 import { mmss, ranks, type Board } from '../ranks';
 import { LangButton } from './People';
+import { HeadacheHome } from './Headache';
 
 const LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' } as const;
 
@@ -168,6 +169,8 @@ export function Home() {
           </div>
         </div>
       )}
+
+      <HeadacheHome />
 
       <button className="tap mcard" onClick={() => go('today')} style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 4, textAlign: 'left' }}>
         {comic && noPic !== comic

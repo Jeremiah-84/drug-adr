@@ -6,6 +6,7 @@ import { config, type Screen } from './config';
 import { loadDetail, loadIndex, type Detail, type Found, type Index } from './real';
 import { sdkLoad, sdkValid, type SdkSize, type SdkState } from './sudoku';
 import type { Checkup, HcKey, Sex } from './checkup';
+import type { Headache } from './headache';
 
 export type DetailTab = 'adr' | 'organ' | 'how';
 /** `hc` is the health-screening sheet camera, opened only from the 검진 tab. */
@@ -38,6 +39,8 @@ export type Member = {
   diary?: Record<string, DiaryEntry>;
   /** Health-screening results (건강검진표), newest first. */
   checks?: Checkup[];
+  /** 두통달력: headache medicines and what was written down for each day. */
+  headache?: Headache;
 };
 export type DiaryEntry = { st?: string; memo?: string };
 
@@ -86,6 +89,8 @@ export type AppState = Saved & {
   found: ScanRec | null;
   query: string;
   toast: string;
+  /** Set while the toast offers "되돌리기": puts back what the last tap changed. */
+  undo: (() => void) | null;
   D: Index | null;
   dataErr: boolean;
   details: Record<string, Detail | 'err'>;
@@ -93,6 +98,10 @@ export type AppState = Saved & {
   hcDraft: HcDraft | null;
   hcView: string;
   hcItem: HcKey;
+  /** 두통달력: the month on show, the day opened, and whether the medicine list is open. */
+  hdYM: [number, number];
+  hdDay: string | null;
+  hdPick: boolean;
 };
 export type HcDraft = { id?: string; date: string; sex: Sex; v: Partial<Record<HcKey, number>>; unsure: HcKey[]; read?: boolean };
 
@@ -178,12 +187,16 @@ const initialState = (): AppState => {
   found: null,
   query: '',
   toast: '',
+  undo: null,
   D: null,
   dataErr: false,
   details: {},
   hcDraft: null,
   hcView: '',
   hcItem: 'sbp',
+  hdYM: [new Date().getFullYear(), new Date().getMonth()],
+  hdDay: null,
+  hdPick: false,
   };
 };
 
@@ -199,7 +212,8 @@ export type App = {
   go: (s: Screen) => void;
   tab: (s: Screen) => void;
   back: () => void;
-  flash: (msg: string) => void;
+  /** Short message at the bottom; with `undo` it stays longer and offers "되돌리기". */
+  flash: (msg: string, undo?: () => void) => void;
   openDrug: (f: Found) => void;
   need: (ids: string[]) => void;
   addMeds: (list: Found[], slots?: SlotKey[], per?: Record<string, { slots?: SlotKey[]; until?: string }>) => number;
@@ -292,7 +306,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const edit = useCallback((f: (m: Member) => Partial<Member>) => setState(st => {
     const members = st.members.slice();
     members[st.member] = { ...members[st.member], ...f(members[st.member]) };
-    return { ...st, members };
+    // An undo offered earlier would also throw away this newer change.
+    return { ...st, members, ...(st.undo ? { undo: null, toast: '' } : {}) };
   }), []);
   const go = useCallback((sc: Screen) => set(st => ({ stack: [...st.stack, sc] })), [set]);
   const tab = useCallback((sc: Screen) => set({ stack: [sc] }), [set]);
@@ -302,16 +317,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!IS_NATIVE) return;
     (window as unknown as { __naeyakBack?: () => boolean }).__naeyakBack = () => {
+      if (stateRef.current.hdPick) { set({ hdPick: false }); return true; }
       const st = stateRef.current.stack;
       if (st.length <= 1 && (st[0] === 'home' || st[0] === 'onboarding')) return false;
       back(); return true;
     };
-  }, [back]);
+  }, [back, set]);
 
-  const flash = useCallback((msg: string) => {
+  const flash = useCallback((msg: string, undo?: () => void) => {
     clearTimeout(timers.current.toast);
-    set({ toast: msg });
-    timers.current.toast = window.setTimeout(() => set({ toast: '' }), 2200);
+    set({ toast: msg, undo: undo || null });
+    timers.current.toast = window.setTimeout(() => set({ toast: '', undo: null }), undo ? 6000 : 2200);
   }, [set]);
 
   const need = useCallback((ids: string[]) => {

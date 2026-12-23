@@ -69,11 +69,11 @@ export function Dot({ color }: { color: string; size?: number; ring?: boolean })
   return <span className="pill-swatch" style={{ background: color }} />;
 }
 
-export function Sheet({ onClose, gap = 20, label, children }: { onClose: () => void; gap?: number; label?: string; children: ReactNode }) {
+export function Sheet({ onClose, gap = 20, label, className = '', children }: { onClose: () => void; gap?: number; label?: string; className?: string; children: ReactNode }) {
   return (
     <div className="sheet-wrap">
       <button className="sheet-scrim" aria-label="close" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} style={{ gap }}>
+      <div className={('sheet ' + className).trim()} role="dialog" aria-modal="true" aria-label={label} style={{ gap }}>
         <div className="grip" />
         {children}
       </div>

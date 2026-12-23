@@ -1,0 +1,65 @@
+/* 두통달력. 진하기 세 단계는 두통 정도, 청록 알약 표시는 약 먹은 날. */
+:root { --hd-1: #f3e6d0; --hd-2: #dfbf8c; --hd-3: #a87435; --hd-3t: #fff; --hd-key: var(--lp-key); }
+:root[data-theme="dark"] { --hd-1: #3a2f1f; --hd-2: #6d5230; --hd-3: #c9954f; --hd-3t: #171513; }
+.hd-card { display: flex; flex-direction: column; gap: 14px; width: 100%; box-sizing: border-box; }
+.hd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; width: 100%; box-sizing: border-box; }
+.hd-h { font-family: var(--ms-serif); font-weight: 600; font-size: 18px; line-height: 1.4; margin: 0; }
+.hd-num { display: block; font-family: var(--ms-serif); font-weight: 600; font-size: 28px; line-height: 1.3; color: var(--color-text); white-space: nowrap; }
+.hd-two { display: flex; gap: 28px; font-size: 14px; }
+.hd-link { color: var(--color-accent-700); font-weight: 700; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+.hd-del { color: var(--ms-mute); font-size: 14px; text-decoration: underline; min-height: 44px; padding: 0 8px; white-space: nowrap; flex: none; }
+.hd-line { border-top: 1px solid var(--color-divider); padding-top: 10px; }
+.hd-note { font-size: 13.5px; line-height: 1.6; margin: 0; border-top: 1px solid var(--color-divider); padding-top: 12px; }
+.hd-take { min-height: 64px; padding: 10px 16px; background: var(--hd-key); color: var(--color-bg); border: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; font-size: 17px; }
+.hd-take:active { opacity: .85; }
+.hd-now { font-size: 15px; font-weight: 700; white-space: nowrap; flex: none; }
+.hd-pick { min-height: 52px; padding: 4px; border: 1px solid var(--ms-line2); background: none; color: var(--color-text); font-weight: 700; font-size: 15px; text-align: center; cursor: pointer; min-width: 0; }
+.hd-pick.on { background: var(--hd-key); border-color: var(--hd-key); color: var(--color-bg); }
+.hd-pick.round { min-height: 44px; padding: 0 14px; border-radius: 22px; font-weight: 500; }
+.hd-lv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+html[lang="en"] .hd-lv { gap: 6px; }
+html[lang="en"] .hd-lv .hd-pick { font-size: 13px; }
+:root[data-text="xl"] .hd-lv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hd-eff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hd-eff .hd-pick { min-height: 44px; }
+.hd-syms { display: flex; flex-wrap: wrap; gap: 8px; }
+.hd-dose { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--color-divider); padding-bottom: 14px; }
+.hd-step { width: 44px; height: 44px; border: 1px solid var(--ms-line2); background: none; color: inherit; font-size: 20px; cursor: pointer; }
+.hd-add { min-height: 46px; height: auto; white-space: normal; }
+.hd-arrow { width: 44px; height: 44px; font-size: 24px; text-align: center; }
+.hd-arrow:disabled { opacity: .3; cursor: default; }
+.hd-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.hd-week { text-align: center; font-size: 13px; color: var(--ms-mute); padding: 6px 0; }
+.hd-day { height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 15px; line-height: 1; background: none; border: 0; padding: 0; color: var(--color-text); cursor: pointer; }
+.hd-day:disabled { color: var(--ms-line2); cursor: default; }
+.hd-day.now { box-shadow: inset 0 0 0 2px var(--color-text); font-weight: 700; }
+.hd-mark { display: block; width: 18px; height: 8px; border-radius: 4px; background: var(--hd-key); border: 1px solid var(--color-bg); box-sizing: border-box; }
+.hd-sw { display: block; width: 16px; height: 16px; flex: none; }
+.l1.hd-day, .l1.hd-sw { background: var(--hd-1); }
+.l2.hd-day, .l2.hd-sw { background: var(--hd-2); }
+.l3.hd-day, .l3.hd-sw { background: var(--hd-3); }
+.l3.hd-day { color: var(--hd-3t); }
+.hd-sw.med { background: var(--hd-key); }
+.hd-key { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 12px; font-size: 13px; color: var(--ms-mute); }
+.hd-key > span { display: flex; align-items: center; gap: 5px; }
+.hd-bar { position: relative; height: 12px; background: var(--ms-soft); }
+.hd-bar > i { display: block; height: 12px; background: var(--hd-key); }
+.hd-bar > s { position: absolute; top: -3px; width: 2px; height: 18px; background: var(--color-text); box-shadow: 0 0 0 1px var(--color-bg); }
+.hd-mon { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; }
+.hd-mbar { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+.sheet.hd-sheet { box-sizing: border-box; max-height: calc(92dvh / var(--tz, 1)); }
+.sheet.hd-sheet.tall { height: calc(92dvh / var(--tz, 1)); }
+.hd-sheet > * { flex: none; }
+.hd-sheet > .hd-list { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.hd-sheet.tall > .hd-list { flex: 1 1 0; }
+.hd-list > * { flex: none; }
+.hd-opt { min-height: 58px; padding: 8px 14px; box-sizing: border-box; border: 1px solid var(--ms-line2); background: none; color: var(--color-text); display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; font-size: 16px; }
+.hd-opt.col { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
+.hd-opt.on { border-color: var(--hd-key); box-shadow: inset 0 0 0 1px var(--hd-key); }
+.hd-opt .hd-row { min-height: 40px; }
+.hd-kind { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.hd-kind > span { flex: none; }
+.hd-kind select { flex: 1; min-width: 0; min-height: 40px; border: 1px solid var(--color-divider); background: var(--ms-card); color: var(--color-text); font: inherit; padding: 0 8px; }
+.hd-in { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid var(--ms-line2); background: var(--ms-card); color: var(--color-text); font: inherit; font-size: 16px; }
+.toast.has-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 4px 6px 4px 16px; }
+.toast .hd-undo { flex: none; min-height: 44px; padding: 0 10px; background: none; border: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
