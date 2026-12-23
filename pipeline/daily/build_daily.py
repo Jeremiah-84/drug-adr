@@ -126,7 +126,10 @@ if errors:
     print('\n'.join(errors))
     sys.exit(1)
 
-out = {'version': datetime.date.today().isoformat(), 'stories': stories, 'quizzes': quizzes}
+# The app only takes a file whose version differs from its saved copy: the content hash lets a second
+# change on the same day through.
+digest = hashlib.md5(json.dumps([stories, quizzes], ensure_ascii=False).encode()).hexdigest()[:6]
+out = {'version': f'{datetime.date.today().isoformat()}-{digest}', 'stories': stories, 'quizzes': quizzes}
 path = os.path.join(DATA, 'daily.json')
 with open(path, 'w', encoding='utf-8') as f:
     json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
