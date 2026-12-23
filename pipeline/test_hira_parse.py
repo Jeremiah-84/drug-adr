@@ -12,4 +12,10 @@ assert t == "「심사지침」에 따름", t
 T = datetime.date(2026, 12, 22)
 assert H.needs_refresh({"d": "2026-10-01", "x": "가"}, T) and H.needs_refresh({"d": "2026-02-01", "x": "가. <현행과 같음>"}, T)
 assert not H.needs_refresh({"d": "2026-02-01", "x": "가"}, T) and not H.needs_refresh({"d": "", "x": ""}, T)
+assert H.is_drug("고시 제2013-127호") and H.is_drug("고시 제2026-242호(약제)") and not H.is_drug("고시 제2023-293호")
+for t in ("※ 동 고시는 고시 제2018-253호(2018.12.1.)로 삭제되었습니다", "■ 동 고시는 고시 제 2020-330호(2021.1.1.시행)로 변경 되었습니다.",
+          "**동 고시는 고시 제2014-210호(시행일 2014.12.1.)로 삭제 되었습니다.", "☞ 동 기준은 고시 제2020-1호로 이관"):
+    assert H.is_moved(t), t
+for t in ("허가사항 범위 내에서 인정함.", "1.소정점수를 산정함.\n2.소정점수에 포함됨.\n☞ 동 고시는 고시 제2011-1호로 삭제되었습니다"):
+    assert not H.is_moved(t), t
 print("통과")

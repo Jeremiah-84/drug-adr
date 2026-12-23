@@ -126,6 +126,23 @@ def is_test(title, body):
     return bool(CODE.search(" " + body[:200]))
 
 
+# 2013-09-01 에 약제 세부사항 전체를 한꺼번에 다시 올린 고시. 근거 칸에 다른 약제 고시와 달리 「(약제)」가 붙어 있지 않음
+DRUG_NOTICES = re.compile(r"제\s*2013-127호")
+
+
+def is_drug(basis):
+    cat = re.sub(r".*\((.*)\)\s*$", r"\1", basis)
+    return "약제" in cat or bool(re.search(r"\(약제\)", basis) or DRUG_NOTICES.search(basis))
+
+
+def is_moved(text):
+    """다른 고시로 옮겨졌거나 삭제됐다는 안내로 시작하는 글 (안내 아래에 옛 내용이 남아 있기도 함).
+    글 중간·끝의 안내는 여러 질의 중 하나에만 해당할 수 있어 보지 않음"""
+    return bool(re.match(r"\s*☞?\s*동\s*(고시|기준)[은는]?.{0,40}(변경|이관|통합|삭제)", text)
+                or re.match(r"\s*☞[^\n]{0,120}(삭제|변경|종료)되었", text)
+                or re.match(r"\s*[※■☞*]*\s*동\s*(고시|기준|지침)[은는]?[^\n]{0,90}(삭제|변경|통합|이관|종료)\s?되", text))
+
+
 def ntitle(t):
     t = re.sub(r"^\s*[「『\"']|[」』\"']\s*$", "", t)
     t = re.sub(r"^\s*[가-힣]\s?-?\d{2,4}(-\d+)?[가-하]?(\(\d+\))?\s*\.?\s+", "", t)   # 앞의 분류번호(예: 나629 )는 빼고 비교
@@ -190,7 +207,7 @@ def build(cache, out, offline=False, lists_cached=False):
             if re.search(r"처방별적응증", title): continue   # 한약 처방
             if g == "h" and re.search(r"\(치료재료\)", basis): continue
             it = {"k": r["k"], "g": g, "t": title, "b": basis, "d": c[4] if len(c) > 4 else ""}
-            if "약제" in cat or re.search(r"\(약제\)", basis): it["dr"] = 1
+            if is_drug(basis): it["dr"] = 1
             items.append(it)
     # 지난번 결과에 이미 있는 항목은 다시 받지 않음 (개정되면 보통 새 항목으로 올라옴). 단 needs_refresh 는 다시 받음
     prev = {}
@@ -218,8 +235,7 @@ def build(cache, out, offline=False, lists_cached=False):
         if it["k"] in prev and prev[it["k"]]["x"] != text: print("원문이 바뀜:", it["k"], it["t"])
         it["x"] = text
         if deleted: it["del"] = 1
-        if re.match(r"\s*☞?\s*동\s*(고시|기준)[은는]?.{0,40}(변경|이관|통합|삭제)", text): it["old"] = 1   # 다른 고시로 옮겨졌다는 안내만 남은 항목
-        elif re.match(r"\s*☞[^\n]{0,120}(삭제|변경|종료)되었", text): it["old"] = 1   # 이후 고시로 일부·전부 삭제·변경된 해석
+        if is_moved(text): it["old"] = 1
         if is_test(it["t"], text): it["test"] = 1
         outitems.append(it)
     # 같은 제목이 여러 번 올라온 경우(개정될 때마다 새로 게시됨) 가장 최근 것만 현재 기준으로 봄
