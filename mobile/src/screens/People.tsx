@@ -30,7 +30,7 @@ export function LangButton() {
 
 /** App build number shown in 마이 so we can tell whether a phone has the latest version.
  *  Keep it equal to the number in public/sw.js's cache name. */
-const APP_BUILD = 44;
+const APP_BUILD = 45;
 
 export function My() {
   const { s, me, set, go, tab, flash, t, L, F } = useApp();

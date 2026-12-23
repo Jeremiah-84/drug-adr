@@ -1,10 +1,10 @@
 import { dayKey, dayPlus, useApp } from '../state';
 import { fmtDay } from './Drugs';
-import { pageNo, quizOf, storyOf } from '../daily';
+import { comicSrc, pageNo, quizOf, storyOf, type Story } from '../daily';
 import { stampMonth } from '../derive';
 import { Back } from '../ui';
 import { DiaryCalendar, diaryMonthName } from './Diary';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 function Section({ n, title, en, children, gap = 12 }: { n: string; title: string; en: string; children: ReactNode; gap?: number }) {
   return (
@@ -17,6 +17,26 @@ function Section({ n, title, en, children, gap = 12 }: { n: string; title: strin
         <span className="g muted" style={{ fontSize: 12, letterSpacing: '.16em', fontWeight: 700, marginLeft: 'auto', textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere' }}>{en}</span>
       </div>
       {children}
+    </div>
+  );
+}
+
+/** Four-panel comic of the story. Hidden as a whole if a picture cannot be loaded (offline). */
+function Comic({ story }: { story: Story }) {
+  const { L } = useApp();
+  const [bad, setBad] = useState(false);
+  if (bad || !comicSrc(story, 1)) return null;
+  return (
+    <div className="col" style={{ gap: 10, margin: '4px 0 6px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: '14px 10px' }}>
+        {story.comic!.map((cap, i) => (
+          <figure key={i} style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <img src={comicSrc(story, i + 1)!} alt="" onError={() => setBad(true)} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', display: 'block' }} />
+            <figcaption style={{ fontSize: 12.5, lineHeight: 1.55, wordBreak: 'keep-all', color: 'var(--color-neutral-800)' }}>{cap}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <span className="muted" style={{ fontSize: 11.5 }}>{L('그림은 AI로 그렸습니다.')}</span>
     </div>
   );
 }
@@ -48,6 +68,7 @@ export function Today() {
 
       <Section n="I." title={L('오늘의 약 이야기')} en={story.en}>
         <span className="serif" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.5 }}>{L(story.title)}</span>
+        <Comic key={story.title} story={story} />
         <span className="just" style={para}>{L(story.lead)}</span>
         <span className="just" style={para}>{L(story.body)}</span>
         <span className="muted" style={{ fontSize: 11.5, fontStyle: 'italic', lineHeight: 1.7 }}>{st.mine ? L('내가 먹는 약') + ' · ' : ''}{L('약의 유래를 소개하는 읽을거리입니다. 복용법은 첨부문서와 의사·약사의 안내를 따르세요.')}</span>

@@ -10,8 +10,9 @@ import datetime, hashlib, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DATA = os.path.join(ROOT, 'docs', 'data')
+COMIC_DIR = os.path.join(ROOT, 'mobile', 'public', 'comics')
 sys.path.insert(0, HERE)
-from daily_src import STORIES, QUIZZES  # noqa: E402
+from daily_src import COMICS, STORIES, QUIZZES  # noqa: E402
 
 index = json.load(open(os.path.join(DATA, 'index.json'), encoding='utf-8'))
 DRUGS = {d['id']: d for d in index['drugs']}
@@ -58,7 +59,19 @@ for i, ing, en, title, lead, body in STORIES:
     seen.add(i)
     if ing not in DRUGS[i]['ko']:
         errors.append(f"{i}: ing '{ing}' is not part of the Korean name '{DRUGS[i]['ko']}'")
-    stories.append({'id': i, 'ing': ing, 'en': en, 'title': title, 'lead': lead, 'body': body})
+    story = {'id': i, 'ing': ing, 'en': en, 'title': title, 'lead': lead, 'body': body}
+    if i in COMICS:
+        story['comic'] = COMICS[i]
+    stories.append(story)
+
+for i, caps in COMICS.items():
+    if i not in seen:
+        errors.append(f'{i}: comic without a story')
+    if len(caps) != 4:
+        errors.append(f'{i}: a comic needs 4 captions, got {len(caps)}')
+    for n in range(1, 5):
+        if not os.path.exists(os.path.join(COMIC_DIR, f'{i}-{n}.jpg')):
+            errors.append(f'{i}: missing picture mobile/public/comics/{i}-{n}.jpg')
 
 for i, spec in QUIZZES.items():
     if i not in DRUGS:
