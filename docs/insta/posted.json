@@ -79,5 +79,11 @@
   "at": "2026-12-23T09:04:32+00:00",
   "found_on_account": true,
   "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
+ },
+ "1224-sleeping-pill": {
+  "media_id": "18187010125430175",
+  "at": "2026-12-24T09:04:14+00:00",
+  "found_on_account": true,
+  "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
  }
 }
