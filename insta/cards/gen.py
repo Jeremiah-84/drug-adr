@@ -103,7 +103,7 @@ def body(slide, tag, n):
         h += '<div class="boxes">' + ''.join(f'<div class="box">{rich(b)}</div>' for b in slide['items']) + '</div>'
     elif t == 'num':
         h += '<div class="num">' + ''.join(
-            f'<div class="ni"><div class="circ">{i + 1}</div><div><div class="nh">{rich(a)}</div>'
+            f'<div class="ni"><div class="circ">{i + slide.get("start", 1)}</div><div><div class="nh">{rich(a)}</div>'
             f'<div class="ns">{rich(b)}</div></div></div>' for i, (a, b) in enumerate(slide['items'])) + '</div>'
     elif t == 'check':
         h += '<div class="chk">' + ''.join(
