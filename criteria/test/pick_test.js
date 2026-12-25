@@ -52,7 +52,16 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
     await ok('검색 결과는 펼치지 않아도 버튼이 보임', async () => assert(await pick.isVisible()));
     await pick.click(); await ok('누르면 펼쳐지지 않고 그것만 고름', async () => { assert.equal(await it.getAttribute('open'), null); assert.equal(await on.count(), 1); assert.equal(await pick.getAttribute('aria-pressed'), 'true'); });
     if (shots) await it.screenshot({ path: path.join(shots, `result-${w}.png`) });
+    await ok('비밀번호 칸이 없음 (있으면 크롬이 저장된 로그인을 채우거나 기타 칸에 권함), 키는 점으로 가림', async () => {
+      assert.equal(await p.locator('input[type=password]').count(), 0);
+      assert.equal(await p.locator('#aiKey').evaluate(e => { e.value = 'sk-ant-x'; const v = getComputedStyle(e).webkitTextSecurity; e.value = ''; return v; }), 'disc');
+    });
     await ok('가로로 넘치지 않음', async () => assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+    for (const [v, want] of [['my-login-pw', ''], ['sk-ant-x', 'sk-ant-x']]) {
+      await p.evaluate(v => { for (const k of Object.keys(localStorage)) if (k.includes('key')) localStorage.removeItem(k); localStorage.setItem(KEY_LS, v); }, v);
+      await p.reload(); await p.locator('#msg', { hasText: '입력하세요' }).waitFor();
+      await ok(`기억해 둔 키: ${want ? '진짜 키는 그대로' : '키가 아닌 값은 지움'}`, async () => { assert.equal(await p.inputValue('#aiKey'), want); assert.equal(await p.evaluate(() => localStorage.getItem(KEY_LS) || ''), want); });
+    }
     await ok('화면 오류 없음', async () => assert.deepEqual(errs, []));
   }
   await b.close(); srv.close(); console.log(n, '개 통과');
