@@ -429,7 +429,7 @@ $('aiClear').addEventListener('click', aiClear);
 $('ai').addEventListener('toggle', syncAI);
 $('aiKey').addEventListener('input', showTrack);
 $('ai').hidden = !CFG.ai;
-try { const sk = localStorage.getItem(KEY_LS); if (sk) { $('aiKey').value = sk; $('aiKeySave').checked = true; } } catch (e) {}
+try { const sk = localStorage.getItem(KEY_LS); if (sk && !sk.startsWith('sk-ant-')) localStorage.removeItem(KEY_LS); /* 크롬이 키 칸에 잘못 채운 로그인 비밀번호가 남았으면 지움 */ else if (sk) { $('aiKey').value = sk; $('aiKeySave').checked = true; } } catch (e) {}
 showTrack();
 
 loadData().then(d => {
