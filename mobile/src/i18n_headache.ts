@@ -1,17 +1,14 @@
 // 두통달력 strings. Korean → [en, zh, ja]. (zh / ja: to be checked by a native reader)
 export const HEADACHE: Record<string, [string, string, string]> = {
   '두통달력': ['Headache calendar', '头痛日历', '頭痛カレンダー'],
-  '{0} 두통달력': ['{0} headaches', '{0}头痛日历', '{0}の頭痛カレンダー'],
   '두통이 있던 날과 약 먹은 날을 세어 드려요': ['Counts your headache days and medicine days', '帮您统计头痛天数和服药天数', '頭痛の日と薬を飲んだ日を数えます'],
   '두통약 먹었어요': ['I took headache medicine', '吃了头痛药', '頭痛薬を飲みました'],
   '약 고르기': ['Choose medicines', '选择药物', '薬を選ぶ'],
   '지금 먹음': ['Took it now', '刚刚服用', '今飲んだ'],
   '누른 시각이 바로 기록돼요.': ['The time you tap is saved right away.', '点击的时间会立即记录。', '押した時刻がすぐ記録されます。'],
-  '약을 고르면 여기에 버튼이 생겨요.': ['Choose a medicine and its button appears here.', '选择药物后，这里会出现按钮。', '薬を選ぶと、ここにボタンが出ます。'],
   '오늘 얼마나 아팠나요?': ['How bad was it today?', '今天头痛有多严重？', '今日はどのくらい痛みましたか？'],
   '두통 정도': ['Headache level', '头痛程度', '頭痛の程度'],
   '없음': ['None', '无', 'なし'], '약함': ['Mild', '轻', '弱い'], '두통이 보통': ['Moderate', '中', 'ふつう'], '심함': ['Severe', '重', '強い'],
-  '달력 보기': ['Open calendar', '查看日历', 'カレンダーを見る'],
   '두통 있던 날': ['Headache days', '头痛天数', '頭痛の日'],
   '약 먹은 날': ['Medicine days', '服药天数', '薬を飲んだ日'],
   '{0}에 약 먹은 날': ['Medicine days in {0}', '{0}服药天数', '{0}に薬を飲んだ日'],

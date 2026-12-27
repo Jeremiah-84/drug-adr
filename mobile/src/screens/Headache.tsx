@@ -5,7 +5,7 @@ import { dayKey, useApp } from '../state';
 import { Back, Heading, Sheet } from '../ui';
 import { Camera, ChevronRight } from '../icons';
 
-// 두통달력: one tap on the home page when a headache medicine is taken, a calendar that counts the
+// 두통달력: one tap when a headache medicine is taken, a calendar that counts the
 // days, and a page to show the doctor. It counts days only and never says what they mean for the
 // person. Everything stays in this phone's storage; no ads on these screens.
 
@@ -54,35 +54,24 @@ function Levels({ k }: { k: string }) {
   );
 }
 
-/** Home page: log a medicine with one tap, rate today, open the calendar. A small line until it is set up. */
-export function HeadacheHome() {
-  const { set, go, L, F } = useApp(), { h, on, take, drop, nameOf, month } = useHeadache();
-  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), k = dayKey(now);
-  const open = () => { set({ hdYM: [y, m] }); go('headache'); };
-  if (!h.drugs.length && !Object.keys(h.days).length) {
-    return (
-      <button className="tap mcard hd-row" onClick={open}>
-        <span className="col" style={{ gap: 3, alignItems: 'flex-start' }}>
-          <span className="serif" style={{ fontSize: 16 }}>{L('두통달력')}</span>
-          <span className="muted" style={{ fontSize: 13, lineHeight: 1.5 }}>{L('두통이 있던 날과 약 먹은 날을 세어 드려요')}</span>
-        </span>
-        <ChevronRight size={18} stroke="var(--ms-line2)" />
-      </button>
-    );
-  }
-  const sum = monthSum(h, y, m), today = dayOf(h, k);
+/** Top of the calendar: log a medicine with one tap and rate today. */
+function Today() {
+  const { set, L } = useApp(), { h, on, take, drop, nameOf } = useHeadache();
+  const k = dayKey(), today = dayOf(h, k);
   return (
     <>
-      <section className="mcard hd-card">
-        <div className="hd-row"><h2 className="hd-h">{L('두통약 먹었어요')}</h2><button className="tap hd-link" onClick={() => set({ hdPick: true })}>{L('약 고르기')}</button></div>
-        {on.map(d => (
-          <button key={d.k} className="hd-take" onClick={() => take(dayKey(), d, nowHm())}>
-            <span className="col" style={{ alignItems: 'flex-start', minWidth: 0 }}><b>{d.name}</b><span style={{ fontSize: 13 }}>{L(CLASSES[d.cls].t)}</span></span>
-            <span className="hd-now">{L('지금 먹음')}</span>
-          </button>
-        ))}
-        <span className="muted" style={{ fontSize: 13.5 }}>{L(on.length ? '누른 시각이 바로 기록돼요.' : '약을 고르면 여기에 버튼이 생겨요.')}</span>
-      </section>
+      {on.length > 0 && (
+        <section className="mcard hd-card">
+          <div className="hd-row"><h2 className="hd-h">{L('두통약 먹었어요')}</h2><button className="tap hd-link" onClick={() => set({ hdPick: true })}>{L('약 고르기')}</button></div>
+          {on.map(d => (
+            <button key={d.k} className="hd-take" onClick={() => take(dayKey(), d, nowHm())}>
+              <span className="col" style={{ alignItems: 'flex-start', minWidth: 0 }}><b>{d.name}</b><span style={{ fontSize: 13 }}>{L(CLASSES[d.cls].t)}</span></span>
+              <span className="hd-now">{L('지금 먹음')}</span>
+            </button>
+          ))}
+          <span className="muted" style={{ fontSize: 13.5 }}>{L('누른 시각이 바로 기록돼요.')}</span>
+        </section>
+      )}
       <section className="mcard hd-card">
         <h2 className="hd-h">{L('오늘 얼마나 아팠나요?')}</h2>
         <Levels k={k} />
@@ -90,13 +79,6 @@ export function HeadacheHome() {
           <div key={i} className="hd-row hd-line"><span style={{ minWidth: 0 }}><b className="tnum">{t.t}</b> {nameOf(t.k)}</span><button className="tap hd-del" onClick={() => drop(k, i)}>{L('지우기')}</button></div>
         ))}
       </section>
-      <button className="tap mcard hd-card" onClick={open}>
-        <span className="hd-row"><span className="hd-h">{F('{0} 두통달력', month(y, m))}</span><span className="hd-link">{L('달력 보기')} ›</span></span>
-        <span className="hd-two">
-          <span className="muted">{L('두통 있던 날')}<b className="hd-num">{F('{0}일', sum.ache)}</b></span>
-          <span className="muted">{L('약 먹은 날')}<b className="hd-num">{F('{0}일', sum.med)}</b></span>
-        </span>
-      </button>
     </>
   );
 }
@@ -140,6 +122,7 @@ export function Headache() {
     <div className="page">
       <Back />
       <Heading title={L('두통달력')} sub={s.members.length > 1 ? me.name || L(me.rel) : undefined} />
+      <Today />
       <div>
         <div className="hd-row">
           <button className="tap hd-arrow" onClick={() => move(-1)} aria-label={L('이전 달')}>‹</button>
@@ -174,7 +157,6 @@ export function Headache() {
         <p className="muted hd-note">{L('세로선은 국제두통질환분류의 약물과용두통 기준에 나오는 날수예요. 석 달 넘게 이어지는지도 함께 봐요. 이 달력은 날수만 세고 진단하지 않아요.')}</p>
       </section>
       <button className="btn btn-primary cta" onClick={() => go('headsum')}>{L('진료 때 보여 주기')}</button>
-      {on.length > 0 && <button className="tap hd-link" style={{ alignSelf: 'center' }} onClick={() => set({ hdPick: true })}>{L('약 고르기')}</button>}
     </div>
   );
 }
