@@ -77,7 +77,7 @@ P = "https://jeremiah-84.github.io/drug-adr/"
 lam = web
 for a, b in ((re.search(r'<link rel="manifest"[^\n]*\n', lam).group(0), ''),
              ('<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>\n', ''),
-             ('<script src="config.js"></script>', '<script>window.ADR_CONFIG=' + json.dumps({"mode": "web", "remote": "", "data": P + "data/", "vendor": P, "ad": P + "ad.html?theme=light"}) + ';</script>'),
+             ('<script src="config.js"></script>', '<script>window.ADR_CONFIG=' + json.dumps({"mode": "web", "remote": "", "data": P + "data/", "vendor": P, "ad": P + "ad.html?theme=light&from=mediscan"}) + ';</script>'),
              ('<script src="i18n.js"></script>', f'<script src="{P}i18n.js"></script>'),
              ('<script src="app.js"></script>', f'<script src="{P}app.js"></script>'),
              ('<title>메디스캔 프로 (MediScan Pro)</title>', '<title>메디스캔 프로 | 램플릿</title>\n<link rel="canonical" href="https://lamplit.kr/pro/mediscan/">')):
