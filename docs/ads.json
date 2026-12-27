@@ -12,6 +12,29 @@
     "width": 320,
     "height": 50
   },
+  "sites": {
+    "lamplit": {
+      "provider": "coupang",
+      "coupang": {
+        "id": 1072839,
+        "trackingCode": "AF6829318",
+        "template": "carousel",
+        "width": 320,
+        "height": 50,
+        "wide": { "width": 680, "height": 140 }
+      }
+    },
+    "mediscan": {
+      "provider": "coupang",
+      "coupang": {
+        "id": 1072839,
+        "trackingCode": "AF6829318",
+        "template": "carousel",
+        "width": 320,
+        "height": 50
+      }
+    }
+  },
   "banners": [
     {
       "id": "test-a",
