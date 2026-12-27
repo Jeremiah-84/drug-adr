@@ -1,30 +1,30 @@
 import type React from 'react';
 import { useState } from 'react';
-import { bpSt, gluSt } from '../data';
-import { slotViews, stampMonth, trBadge, adherence } from '../derive';
+import { slotViews, stampMonth, adherence } from '../derive';
 import { comicSrc, quizOf, storyOf, pageNo } from '../daily';
 import { dayKey, useApp } from '../state';
 import type { Screen } from '../config';
-import { Badge } from '../ui';
-import { BookOpen, ChevronRight, Clock, ScanLine, Stethoscope, MapPin, Pill } from '../icons';
+import { BookOpen, CalendarDays, ChevronRight, HeartPulse, Clock, ScanLine, Stethoscope, MapPin, Pill } from '../icons';
 import { AdSlot } from './Chrome';
 import { LAMPLIT, openLamplit } from '../native';
 import { XPUZZLES, layout, xwRestore } from '../xword';
 import { mmss, ranks, type Board } from '../ranks';
 import { LangButton } from './People';
-import { HeadacheHome } from './Headache';
+import { monthSum, EMPTY } from '../headache';
 
 const LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' } as const;
 
 const QUICK: { t: string; en: string; Icon: typeof ScanLine; go: Screen }[] = [
   { t: '증상 체크', en: 'SYMPTOM', Icon: Stethoscope, go: 'symptom' },
   { t: '복약 일정', en: 'SCHEDULE', Icon: Clock, go: 'schedule' },
+  { t: '혈압 · 당뇨 수첩', en: 'VITALS', Icon: HeartPulse, go: 'vitals' },
+  { t: '두통달력', en: 'HEADACHE', Icon: CalendarDays, go: 'headache' },
   { t: '병원·약국 찾기', en: 'NEARBY', Icon: MapPin, go: 'pharmacy' },
   { t: '알약 모양으로 찾기', en: 'PILL', Icon: Pill, go: 'pill' },
 ];
 
 export function Home() {
-  const { s, me, go, tab, flash, t, L, F, showFound, takeSlot } = useApp();
+  const { s, me, set, go, tab, flash, t, L, F, showFound, takeSlot } = useApp();
   const slots = slotViews(s, me).filter(x => x.meds.length);
   const next = slots.find(x => x.ss === 'open' || x.ss === 'early');
   const doneCount = slots.filter(x => x.taken).length;
@@ -32,6 +32,16 @@ export function Home() {
   const nOpen = next?.ss === 'open';
   const bp = me.bp[0], glu = me.glu[0];
   const now = new Date();
+  // Latest numbers under the two notebook tiles; nothing until something is written down.
+  const hd = monthSum(me.headache || EMPTY, now.getFullYear(), now.getMonth());
+  const note: Partial<Record<Screen, string>> = {
+    vitals: [bp && `${bp.s}/${bp.di}`, glu && `${glu.v} mg/dL`].filter(Boolean).join(' · '),
+    headache: hd.noted ? F('두통 {0}일 · 약 {1}일', hd.ache, hd.med) : '',
+  };
+  const open = (to: Screen) => {
+    if (to === 'headache') set({ hdYM: [now.getFullYear(), now.getMonth()] });
+    go(to);
+  };
   const h = now.getHours();
   const greet = L(h < 12 ? '좋은 아침이에요,' : h < 18 ? '좋은 오후예요,' : '편안한 저녁이에요,');
   const who = me.name ? L(me.name) + t.nim : L('오늘도 건강하세요');
@@ -170,8 +180,6 @@ export function Home() {
         </div>
       )}
 
-      <HeadacheHome />
-
       <button className="tap mcard" onClick={() => go('today')} style={{ display: 'flex', gap: 14, alignItems: 'center', marginTop: 4, textAlign: 'left' }}>
         {comic && noPic !== comic
           ? <img src={comic} alt="" onError={() => setNoPic(comic)} style={{ width: 72, height: 72, objectFit: 'cover', flex: 'none', display: 'block' }} />
@@ -186,36 +194,16 @@ export function Home() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10, marginTop: 4 }}>
         {QUICK.map(({ t: label, en, Icon, go: to }) => (
-          <button key={en} className="tap mcard" onClick={() => go(to)}
+          <button key={en} className="tap mcard" onClick={() => open(to)}
             style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>
             <span className="ico-tile" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon size={21} stroke="currentColor" /></span>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>{L(label)}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+              <span style={{ fontSize: 15, fontWeight: 700 }}>{L(label)}</span>
+              {note[to] && <span className="tnum" style={{ fontSize: 12.5, lineHeight: 1.45, color: 'var(--ms-mute)' }}>{note[to]}</span>}
+            </span>
           </button>
         ))}
       </div>
-
-      <button className="tap col" onClick={() => go('vitals')} style={{ gap: 8, marginTop: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px', width: '100%' }}>
-          <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-.02em' }}>{L('혈압 · 당뇨 수첩')}</span>
-          <span style={{ fontSize: 13, color: 'var(--ms-mute)' }}>{L('기록하기')} ›</span>
-        </div>
-        <div className="mcard" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', width: '100%' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingRight: 14 }}>
-            <span style={{ fontSize: 12.5, color: 'var(--ms-mute)', fontWeight: 600 }}>{t.bp}{bp ? ' · ' + bp.time : ''}</span>
-            {bp ? <>
-              <span className="tnum" style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.1 }}>{bp.s}<span style={{ color: 'var(--color-neutral-400)' }}>/</span>{bp.di}</span>
-              <Badge b={trBadge(bpSt(bp.s, bp.di), L)} style={{ fontSize: 11, padding: '2px 9px' }} />
-            </> : <span className="muted" style={{ fontSize: 13.5, padding: '8px 0' }}>{L('기록 없음')}</span>}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingLeft: 16, borderLeft: '1px solid var(--color-divider)' }}>
-            <span style={{ fontSize: 12.5, color: 'var(--ms-mute)', fontWeight: 600 }}>{t.glu}{glu ? ' · ' + L(glu.when) : ''}</span>
-            {glu ? <>
-              <span className="tnum" style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.1 }}>{glu.v}<span className="muted" style={{ fontSize: 12.5, fontWeight: 500, letterSpacing: 0 }}> mg/dL</span></span>
-              <Badge b={trBadge(gluSt(glu.v, glu.when), L)} style={{ fontSize: 11, padding: '2px 9px' }} />
-            </> : <span className="muted" style={{ fontSize: 13.5, padding: '8px 0' }}>{L('기록 없음')}</span>}
-          </div>
-        </div>
-      </button>
 
       {s.members.length > 1 && (
         <div className="col" style={{ gap: 8, marginTop: 8 }}>
