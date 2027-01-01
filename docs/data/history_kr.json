@@ -77,7 +77,7 @@
 "seq": "196800036",
 "entp": "동화약품(주)",
 "cancel": false,
-"count": 1215
+"count": 1164
 },
 "metformin": {
 "date": "1985-07-03",
@@ -85,7 +85,7 @@
 "seq": "198500321",
 "entp": "(주)대웅제약",
 "cancel": false,
-"count": 1568
+"count": 1570
 },
 "thalidomide": {
 "date": "2006-04-07",
@@ -125,7 +125,7 @@
 "seq": "197700120",
 "entp": "삼일제약(주)",
 "cancel": false,
-"count": 263
+"count": 254
 },
 "lithium": {
 "date": "1973-12-22",
@@ -241,10 +241,10 @@
 },
 "sildenafil": {
 "date": "2004-05-03",
-"item": "비아그라정50밀리그람(실데나필시트르산염)",
-"seq": "200410082",
+"item": "비아그라정25밀리그람(실데나필시트르산염)",
+"seq": "200410081",
 "entp": "비아트리스코리아(주)",
-"cancel": false,
+"cancel": true,
 "count": 104
 },
 "oseltamivir": {
