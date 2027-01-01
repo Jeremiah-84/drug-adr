@@ -127,5 +127,11 @@
   "at": "2026-12-31T09:03:52+00:00",
   "found_on_account": true,
   "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
+ },
+ "0101-eeg": {
+  "media_id": "17980744035189532",
+  "at": "2027-01-01T09:03:57+00:00",
+  "found_on_account": true,
+  "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
  }
 }
