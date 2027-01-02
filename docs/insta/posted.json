@@ -133,5 +133,11 @@
   "at": "2027-01-01T09:03:57+00:00",
   "found_on_account": true,
   "publish_error": "POST 17841423381256141/media_publish -> 403: {\"error\":{\"message\":\"Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"error_subcode\":2207051,\"is_transient\":false,\"error_user_msg\":\"Ins"
+ },
+ "0102-checkup-brain-mri": {
+  "media_id": "18135365233873361",
+  "at": "2027-01-02T09:04:20+00:00",
+  "found_on_account": true,
+  "publish_error": "POST 17841423381256141/media_publish -> 500: {\"error\":{\"message\":\"An unexpected error has occurred. Please retry your request later.\",\"code\":2,\"type\":\"OAuthException\",\"is_transient\":true,\"fbtrace_id\":"
  }
 }
